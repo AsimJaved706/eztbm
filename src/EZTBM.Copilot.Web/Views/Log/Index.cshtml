@@ -1,0 +1,182 @@
+@model IReadOnlyList<EZTBM.Copilot.Web.Models.AiRequestLogRowDto>
+@{
+    ViewData["Title"] = "Log";
+    ViewData["MainClass"] = "app-main--full";
+    Guid? requestId = ViewBag.RequestId;
+    Guid? conversationId = ViewBag.ConversationId;
+    int page = ViewBag.Page;
+    DateTime? fromDate = ViewBag.FromDate;
+    DateTime? toDate = ViewBag.ToDate;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-0">AI Request Log</h1>
+        <p class="field-hint mb-0">Every step of every request &mdash; prompts, LLM calls, tool calls, authorization results, and final answers.</p>
+    </div>
+    <a asp-action="Export" asp-route-requestId="@requestId" asp-route-conversationId="@conversationId" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" class="btn-eztbm btn-eztbm--secondary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" />
+        </svg>
+        Export to Excel
+    </a>
+</div>
+
+<form method="get" asp-action="Index" class="log-toolbar">
+    <div class="field-group">
+        <label for="requestIdFilter" class="field-label">Request Id</label>
+        <input type="text" id="requestIdFilter" name="requestId" value="@requestId" class="field-control" placeholder="GUID" />
+    </div>
+    <div class="field-group">
+        <label for="conversationIdFilter" class="field-label">Conversation Id</label>
+        <input type="text" id="conversationIdFilter" name="conversationId" value="@conversationId" class="field-control" placeholder="GUID" />
+    </div>
+    <div class="field-group">
+        <label for="fromDateFilter" class="field-label">From</label>
+        <input type="date" id="fromDateFilter" name="fromDate" value="@(fromDate?.ToString("yyyy-MM-dd"))" class="field-control" />
+    </div>
+    <div class="field-group">
+        <label for="toDateFilter" class="field-label">To</label>
+        <input type="date" id="toDateFilter" name="toDate" value="@(toDate?.ToString("yyyy-MM-dd"))" class="field-control" />
+    </div>
+    <button type="submit" class="btn-eztbm btn-eztbm--secondary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+        </svg>
+        Filter
+    </button>
+    @if (requestId != null || conversationId != null || fromDate != null || toDate != null)
+    {
+        <a asp-action="Index" class="btn-eztbm btn-eztbm--secondary">Clear</a>
+    }
+</form>
+
+@functions {
+    string Truncate(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        if (text.Length <= 200) return text;
+        return text.Substring(0, 200) + "...";
+    }
+
+    string StepBadgeClass(string step)
+    {
+        if (step == "Error") return "badge-pill badge-pill--danger";
+        if (step == "FinalAnswer") return "badge-pill badge-pill--success";
+        if (step == "LlmCall") return "badge-pill badge-pill--info";
+        if (step == "ToolCall" || step == "ToolResult") return "badge-pill badge-pill--role";
+        if (step == "Authorization") return "badge-pill badge-pill--warning";
+        return "badge-pill badge-pill--neutral";
+    }
+
+    string AuthBadgeClass(string auth)
+    {
+        if (auth == "Allowed") return "badge-pill badge-pill--success";
+        if (auth == "Denied") return "badge-pill badge-pill--danger";
+        return "badge-pill badge-pill--neutral";
+    }
+
+    string StatusBadgeClass(string status) => status == "Failed" ? "badge-pill badge-pill--danger" : "badge-pill badge-pill--success";
+}
+
+<div class="log-table-card">
+    <div class="log-table-scroll">
+        <table class="log-table">
+            <thead>
+            <tr>
+                <th>LogId</th><th>RequestId</th><th>ConversationId</th><th>StepNo</th><th>StepName</th>
+                <th>Timestamp</th><th>CompanyId</th><th>UserId</th><th>UserRole</th><th>UserQuery</th>
+                <th>Input</th><th>Output</th><th>ToolName</th><th>AuthorizationResult</th><th>Model</th>
+                <th>LlmCallNo</th><th>StopReason</th><th>InputTokens</th><th>CachedReadTokens</th>
+                <th>CacheWriteTokens</th><th>OutputTokens</th><th>CostUsd</th><th>DurationMs</th>
+                <th>Status</th><th>ErrorMessage</th>
+            </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Any())
+            {
+                <tr><td colspan="24" class="col-wrap text-center py-4" style="color:var(--color-text-faint);">No log rows match this filter.</td></tr>
+            }
+            @foreach (var row in Model)
+            {
+                <tr>
+                    <td class="mono">@row.LogId</td>
+                    <td class="mono"><a asp-action="Index" asp-route-requestId="@row.RequestId">@row.RequestId.ToString().Substring(0, 8)&hellip;</a></td>
+                    <td class="mono">
+                        @if (row.ConversationId.HasValue)
+                        {
+                            <a asp-action="Index" asp-route-conversationId="@row.ConversationId.Value">@row.ConversationId.Value.ToString().Substring(0, 8)&hellip;</a>
+                        }
+                    </td>
+                    <td>@row.StepNo</td>
+                    <td><span class="@StepBadgeClass(row.StepName)">@row.StepName</span></td>
+                    <td class="mono">@row.Timestamp.ToString("u")</td>
+                    <td>@row.CompanyId</td>
+                    <td>@row.UserId</td>
+                    <td>@row.UserRole</td>
+                    <td class="col-wrap">
+                        @if (!string.IsNullOrEmpty(row.UserQuery))
+                        {
+                            <details><summary>@Truncate(row.UserQuery)</summary><pre>@row.UserQuery</pre></details>
+                        }
+                    </td>
+                    <td class="col-wrap">
+                        @if (!string.IsNullOrEmpty(row.Input))
+                        {
+                            <details><summary>@Truncate(row.Input)</summary><pre>@row.Input</pre></details>
+                        }
+                    </td>
+                    <td class="col-wrap">
+                        @if (!string.IsNullOrEmpty(row.Output))
+                        {
+                            <details><summary>@Truncate(row.Output)</summary><pre>@row.Output</pre></details>
+                        }
+                    </td>
+                    <td>@row.ToolName</td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(row.AuthorizationResult))
+                        {
+                            <span class="@AuthBadgeClass(row.AuthorizationResult)">@row.AuthorizationResult</span>
+                        }
+                    </td>
+                    <td>@row.Model</td>
+                    <td>@row.LlmCallNo</td>
+                    <td>@row.StopReason</td>
+                    <td class="mono">@row.InputTokens</td>
+                    <td class="mono">@row.CachedReadTokens</td>
+                    <td class="mono">@row.CacheWriteTokens</td>
+                    <td class="mono">@row.OutputTokens</td>
+                    <td class="mono">@(row.CostUsd.HasValue ? $"${row.CostUsd.Value:0.000000}" : "")</td>
+                    <td class="mono">@row.DurationMs</td>
+                    <td><span class="@StatusBadgeClass(row.Status)">@row.Status</span></td>
+                    <td class="col-wrap">
+                        @if (!string.IsNullOrEmpty(row.ErrorMessage))
+                        {
+                            <details><summary>@Truncate(row.ErrorMessage)</summary><pre>@row.ErrorMessage</pre></details>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="log-pagination">
+        @if (page > 1)
+        {
+            <a asp-action="Index" asp-route-requestId="@requestId" asp-route-conversationId="@conversationId" asp-route-page="@(page - 1)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                Prev
+            </a>
+        }
+        else
+        {
+            <span class="log-pagination-spacer">&nbsp;</span>
+        }
+        <span class="field-hint mb-0">Page @(page)</span>
+        <a asp-action="Index" asp-route-requestId="@requestId" asp-route-conversationId="@conversationId" asp-route-page="@(page + 1)">
+            Next
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+        </a>
+    </div>
+</div>

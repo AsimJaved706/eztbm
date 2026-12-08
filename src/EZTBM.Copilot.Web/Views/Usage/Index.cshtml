@@ -1,0 +1,108 @@
+@model EZTBM.Copilot.Web.Models.UsageReportDto
+@{
+    ViewData["Title"] = "Usage";
+    ViewData["MainClass"] = "app-main--full";
+    int days = ViewBag.Days;
+    DateTime? fromDate = ViewBag.FromDate;
+    DateTime? toDate = ViewBag.ToDate;
+    var maxDayCost = Model.ByDay.Count > 0 ? Model.ByDay.Max(d => d.TotalCostUsd) : 0m;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-0">Usage</h1>
+        <p class="field-hint mb-0">AI calls, tokens, and cost for @ViewBag.UserInfo.CompanyName@(fromDate == null && toDate == null ? $", last {days} day(s)." : ".")</p>
+    </div>
+    <form method="get" asp-action="Index" class="d-flex align-items-end gap-2">
+        <div>
+            <label for="daysSelect" class="field-label mb-0">Range</label>
+            <select id="daysSelect" name="days" class="field-control" style="min-height:38px;">
+                <option value="7" selected="@(days == 7)">Last 7 days</option>
+                <option value="30" selected="@(days == 30)">Last 30 days</option>
+                <option value="90" selected="@(days == 90)">Last 90 days</option>
+            </select>
+        </div>
+        <div>
+            <label for="fromDateFilter" class="field-label mb-0">From</label>
+            <input type="date" id="fromDateFilter" name="fromDate" value="@(fromDate?.ToString("yyyy-MM-dd"))" class="field-control" style="min-height:38px;" />
+        </div>
+        <div>
+            <label for="toDateFilter" class="field-label mb-0">To</label>
+            <input type="date" id="toDateFilter" name="toDate" value="@(toDate?.ToString("yyyy-MM-dd"))" class="field-control" style="min-height:38px;" />
+        </div>
+        <button type="submit" class="btn-eztbm btn-eztbm--secondary">Apply</button>
+        @if (fromDate != null || toDate != null)
+        {
+            <a asp-action="Index" asp-route-days="@days" class="btn-eztbm btn-eztbm--secondary">Clear dates</a>
+        }
+    </form>
+</div>
+
+<div class="usage-kpi-row">
+    <div class="card-eztbm usage-kpi-card">
+        <p class="usage-kpi-label">AI Calls</p>
+        <div class="usage-kpi-value">@Model.Summary.AiCalls.ToString("N0")</div>
+    </div>
+    <div class="card-eztbm usage-kpi-card">
+        <p class="usage-kpi-label">Tokens</p>
+        <div class="usage-kpi-value">@Model.Summary.TotalTokens.ToString("N0")</div>
+    </div>
+    <div class="card-eztbm usage-kpi-card">
+        <p class="usage-kpi-label">Cost</p>
+        <div class="usage-kpi-value">$@Model.Summary.TotalCostUsd.ToString("0.00")</div>
+    </div>
+</div>
+
+<p class="usage-section-title">By Day</p>
+<div class="card-eztbm usage-table-card">
+    <table class="usage-table">
+        <thead>
+        <tr><th>Day</th><th>AI Calls</th><th>Tokens</th><th>Cost</th><th>Relative Cost</th></tr>
+        </thead>
+        <tbody>
+        @if (!Model.ByDay.Any())
+        {
+            <tr><td colspan="5" class="text-center py-4" style="color:var(--color-text-faint);">No usage recorded in this range yet.</td></tr>
+        }
+        @foreach (var d in Model.ByDay.OrderByDescending(d => d.Day))
+        {
+            var pct = maxDayCost > 0 ? (double)(d.TotalCostUsd / maxDayCost) * 100 : 0;
+            <tr>
+                <td>@d.Day.ToString("yyyy-MM-dd")</td>
+                <td>@d.AiCalls.ToString("N0")</td>
+                <td>@d.TotalTokens.ToString("N0")</td>
+                <td>$@d.TotalCostUsd.ToString("0.000000")</td>
+                <td>
+                    <div class="usage-bar-track">
+                        <div class="usage-bar-fill" style="width:@(pct.ToString("0.#"))%;"></div>
+                    </div>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<p class="usage-section-title">By User</p>
+<div class="card-eztbm usage-table-card">
+    <table class="usage-table">
+        <thead>
+        <tr><th>User</th><th>AI Calls</th><th>Tokens</th><th>Cost</th></tr>
+        </thead>
+        <tbody>
+        @if (!Model.ByUser.Any())
+        {
+            <tr><td colspan="4" class="text-center py-4" style="color:var(--color-text-faint);">No usage recorded in this range yet.</td></tr>
+        }
+        @foreach (var u in Model.ByUser)
+        {
+            <tr>
+                <td class="users-name-cell">@u.UserName</td>
+                <td>@u.AiCalls.ToString("N0")</td>
+                <td>@u.TotalTokens.ToString("N0")</td>
+                <td>$@u.TotalCostUsd.ToString("0.000000")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

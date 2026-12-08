@@ -1,0 +1,64 @@
+@model IReadOnlyList<EZTBM.Copilot.Web.Models.CompanyDto>
+@{
+    ViewData["Title"] = "Login";
+    ViewData["MainClass"] = "app-main--narrow";
+}
+
+<div class="card-eztbm login-card">
+    <div class="login-header">
+        <div class="login-brand-mark">EZ</div>
+        <h1 class="login-title">EZTBM Copilot</h1>
+        <p class="login-subtitle">Sign in to ask IT-finance questions about your company's Actuals.</p>
+        <span class="poc-chip">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+            </svg>
+            PoC &ndash; no password
+        </span>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert-eztbm alert-eztbm--danger" role="alert">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:1px;">
+                <circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" />
+            </svg>
+            <div>
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div>@error.ErrorMessage</div>
+                }
+            </div>
+        </div>
+    }
+
+    <form asp-action="Submit" method="post">
+        <div class="field-group">
+            <label for="companySelect" class="field-label">Company</label>
+            <select id="companySelect" name="companyId" class="field-control">
+                <option value="">Select a company&hellip;</option>
+                @foreach (var company in Model)
+                {
+                    <option value="@company.CompanyId">@company.Name (@company.Kind)</option>
+                }
+            </select>
+        </div>
+        <div class="field-group">
+            <label for="userSelect" class="field-label">User</label>
+            <select id="userSelect" name="userId" class="field-control" disabled>
+                <option value="">Select a company first&hellip;</option>
+            </select>
+            <p class="field-hint">Role is shown next to each name once a company is chosen.</p>
+        </div>
+        <button type="submit" class="btn-eztbm btn-eztbm--primary btn-eztbm--block">
+            Log in
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+            </svg>
+        </button>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/login.js"></script>
+}
