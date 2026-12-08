@@ -1,0 +1,17 @@
+# Build output
+bin/
+obj/
+TestResults/
+
+# IDE and per-user files
+.vs/
+*.user
+*.suo
+
+# Secrets
+.env
+appsettings.*.local.json
+secrets.json
+
+# PoC data (not for the public repo)
+db/seed/*.xlsx

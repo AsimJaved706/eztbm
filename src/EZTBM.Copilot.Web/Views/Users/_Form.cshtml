@@ -1,0 +1,93 @@
+@using EZTBM.Copilot.Web.Models
+@{
+    ReferenceDataDto refData = ViewBag.ReferenceData;
+    SaveUserRequestDto selected = ViewBag.Selected;
+    var selectedRoles = new HashSet<string>(selected.Roles);
+    var selectedCostCenters = new HashSet<int>(selected.CostCenterIds);
+    var selectedServices = new HashSet<int>(selected.ServiceIds);
+    var selectedBusinessUnits = new HashSet<int>(selected.BusinessUnitIds);
+}
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert-eztbm alert-eztbm--danger" role="alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:1px;">
+            <circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" />
+        </svg>
+        <div>
+            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <div>@error.ErrorMessage</div>
+            }
+        </div>
+    </div>
+}
+
+<div class="field-group">
+    <label for="userName" class="field-label">Name</label>
+    <input type="text" id="userName" name="Name" value="@selected.Name" class="field-control" placeholder="Full name" autocomplete="off" />
+</div>
+
+<div class="field-group">
+    <label class="field-label">Roles</label>
+    <div class="role-checklist-row">
+        @foreach (var role in new[] { "Cost Center Owner", "Service Owner", "Business Unit Owner", "CIO", "TBM Admin" })
+        {
+            <label class="role-checkbox">
+                <input type="checkbox" name="Roles" value="@role" class="role-toggle" checked="@selectedRoles.Contains(role)" />
+                @role
+            </label>
+        }
+    </div>
+</div>
+
+<div class="field-group scope-checklist" data-for-role="Cost Center Owner">
+    <label class="field-label">Cost Centers</label>
+    <div class="scope-checklist-box">
+        @if (!refData.CostCenters.Any())
+        {
+            <p class="field-hint mb-0">No cost centers defined for this company.</p>
+        }
+        @foreach (var cc in refData.CostCenters)
+        {
+            <label class="scope-checkbox">
+                <input type="checkbox" name="CostCenterIds" value="@cc.CostCenterId" checked="@selectedCostCenters.Contains(cc.CostCenterId)" />
+                @cc.CostCenterNumber &mdash; @cc.CostCenterName
+            </label>
+        }
+    </div>
+</div>
+
+<div class="field-group scope-checklist" data-for-role="Service Owner">
+    <label class="field-label">Services</label>
+    <div class="scope-checklist-box">
+        @if (!refData.Services.Any())
+        {
+            <p class="field-hint mb-0">No services defined for this company.</p>
+        }
+        @foreach (var svc in refData.Services)
+        {
+            <label class="scope-checkbox">
+                <input type="checkbox" name="ServiceIds" value="@svc.ServiceId" checked="@selectedServices.Contains(svc.ServiceId)" />
+                @svc.ServiceName (@svc.ServiceCode) &middot; FY@svc.FiscalYear
+            </label>
+        }
+    </div>
+</div>
+
+<div class="field-group scope-checklist" data-for-role="Business Unit Owner">
+    <label class="field-label">Business Units</label>
+    <div class="scope-checklist-box">
+        @if (!refData.BusinessUnits.Any())
+        {
+            <p class="field-hint mb-0">No business units defined for this company.</p>
+        }
+        @foreach (var bu in refData.BusinessUnits)
+        {
+            <label class="scope-checkbox">
+                <input type="checkbox" name="BusinessUnitIds" value="@bu.BusinessUnitId" checked="@selectedBusinessUnits.Contains(bu.BusinessUnitId)" />
+                @bu.BuNumber &mdash; @bu.BuName
+            </label>
+        }
+    </div>
+</div>
