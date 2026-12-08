@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EZTBM.Copilot.AiService/EZTBM.Copilot.AiService.csproj" />
+    <Project Path="src/EZTBM.Copilot.DataImport/EZTBM.Copilot.DataImport.csproj" />
+    <Project Path="src/EZTBM.Copilot.Web/EZTBM.Copilot.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EZTBM.Copilot.AiService.Tests/EZTBM.Copilot.AiService.Tests.csproj" />
+  </Folder>
+</Solution>

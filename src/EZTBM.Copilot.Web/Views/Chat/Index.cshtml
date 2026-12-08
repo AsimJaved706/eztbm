@@ -1,0 +1,63 @@
+@model IReadOnlyList<EZTBM.Copilot.Web.Models.ConversationDto>
+@{
+    ViewData["Title"] = "Chat";
+    ViewData["MainClass"] = "app-main--full";
+}
+
+<div class="chat-shell">
+    <aside class="chat-sidebar">
+        <div class="chat-sidebar-header">
+            <p class="chat-sidebar-title">Conversations</p>
+            <a href="#" id="newConversationLink" class="chat-new-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14" /><path d="M5 12h14" />
+                </svg>
+                New
+            </a>
+        </div>
+        <ul id="conversationList" class="conversation-list">
+            @if (!Model.Any())
+            {
+                <li class="conversation-list-empty">No conversations yet &mdash; ask a question to start one.</li>
+            }
+            else
+            {
+                foreach (var c in Model)
+                {
+                    <li>
+                        <a href="#" class="conversation-link" data-id="@c.ConversationId">
+                            @(string.IsNullOrWhiteSpace(c.Title) ? c.ConversationId.ToString().Substring(0, 8) : c.Title)
+                        </a>
+                    </li>
+                }
+            }
+        </ul>
+    </aside>
+
+    <section class="chat-panel">
+        <div id="messages" class="chat-messages">
+            <div class="chat-empty-state" id="chatEmptyState">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                <p>Ask about Actuals &mdash; e.g. &ldquo;Who are the top vendors in my cost center for FY2024?&rdquo;</p>
+            </div>
+        </div>
+
+        <div class="chat-composer">
+            <input type="text" id="messageInput" class="field-control" placeholder="Ask a question about Actuals&hellip;" autocomplete="off" />
+            <button id="sendButton" class="btn-eztbm btn-eztbm--primary" aria-label="Send message">
+                Send
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m3 3 18 9-18 9 4.5-9Z" /><path d="M7.5 12H21" />
+                </svg>
+            </button>
+        </div>
+    </section>
+</div>
+
+<input type="hidden" id="conversationId" value="" />
+
+@section Scripts {
+    <script src="~/js/chat.js" asp-append-version="true"></script>
+}

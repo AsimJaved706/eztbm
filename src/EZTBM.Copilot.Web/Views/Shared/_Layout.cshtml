@@ -1,0 +1,62 @@
+@using EZTBM.Copilot.Web.Models
+@using EZTBM.Copilot.Web.Services
+@{
+    var info = Context.Session.GetUserInfo();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - EZTBM Copilot</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <header class="app-topbar">
+        <a class="app-brand" href="@(info == null ? Url.Action("Index", "Login") : Url.Action("Index", "Chat"))">
+            <span class="app-brand-mark">EZ</span>
+            <span>EZTBM Copilot</span>
+        </a>
+
+        @if (info != null)
+        {
+            <div class="app-topbar-right">
+                <div class="app-identity">
+                    <strong>@info.CompanyName</strong>
+                    <span>&middot;</span>
+                    <span>@info.UserName</span>
+                    <span class="badge-pill badge-pill--role">@info.RoleLabel</span>
+                </div>
+                <nav class="app-nav">
+                    <span class="app-nav-divider"></span>
+                    <a asp-controller="Chat" asp-action="Index">Chat</a>
+                    <a asp-controller="Log" asp-action="Index">Log</a>
+                    <a asp-controller="ApiLog" asp-action="Index">API Log</a>
+                    <a asp-controller="Docs" asp-action="Api">API Docs</a>
+                    @if (info.RoleLabel.Contains("CIO") || info.RoleLabel.Contains("TBM Admin"))
+                    {
+                        <a asp-controller="Users" asp-action="Index">Users</a>
+                        <a asp-controller="Settings" asp-action="Index">Settings</a>
+                        <a asp-controller="Usage" asp-action="Index">Usage</a>
+                    }
+                    <a asp-controller="Login" asp-action="Logout">Logout</a>
+                </nav>
+            </div>
+        }
+    </header>
+
+    <main role="main" class="app-main @ViewData["MainClass"]">
+        @RenderBody()
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

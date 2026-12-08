@@ -1,0 +1,6 @@
+@EZTBM.Copilot.AiService_HostAddress = http://localhost:5272
+
+GET {{EZTBM.Copilot.AiService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

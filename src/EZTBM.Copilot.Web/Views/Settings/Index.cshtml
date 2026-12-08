@@ -1,0 +1,67 @@
+@model EZTBM.Copilot.Web.Models.SettingsDto
+@{
+    ViewData["Title"] = "Settings";
+    ViewData["MainClass"] = "app-main--narrow";
+    var saved = TempData["SettingsSaved"] as string == "1";
+}
+
+<div class="card-eztbm settings-card">
+    <div class="login-header">
+        <h1 class="login-title">Settings</h1>
+        <p class="login-subtitle">Anthropic API key and model used by EZTBM Copilot.</p>
+    </div>
+
+    <div class="settings-scope-note">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" />
+        </svg>
+        <div>This key is a single deployment-wide secret shared by <strong>every company</strong> in this PoC &mdash; there is only one Claude account behind the whole app. Any CIO/TBM Admin from any company can view or update it here; this is deliberate, unlike Users/Usage which are scoped to your own company.</div>
+    </div>
+
+    @if (saved)
+    {
+        <div class="alert-eztbm" style="background:var(--color-success-bg);color:var(--color-success-text);">Settings saved.</div>
+    }
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert-eztbm alert-eztbm--danger" role="alert">
+            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <div>@error.ErrorMessage</div>
+            }
+        </div>
+    }
+
+    <form asp-action="Index" method="post">
+        <div class="field-group">
+            <label for="apiKeyInput" class="field-label">Anthropic API Key</label>
+            <div class="settings-key-row">
+                <input type="password" id="apiKeyInput" name="ApiKey" class="field-control"
+                       placeholder="@(Model.HasApiKey ? Model.MaskedApiKey : "No API key configured yet")" autocomplete="off" />
+                <button type="button" id="apiKeyToggle" class="btn-eztbm btn-eztbm--secondary">Show</button>
+            </div>
+            <p class="field-hint">
+                @if (Model.HasApiKey)
+                {
+                    <span>Currently configured: <code>@Model.MaskedApiKey</code>. Leave blank to keep it unchanged.</span>
+                }
+                else
+                {
+                    <span>No key is configured yet &mdash; chat requests will fail until one is set.</span>
+                }
+            </p>
+        </div>
+
+        <div class="field-group">
+            <label for="modelInput" class="field-label">Model</label>
+            <input type="text" id="modelInput" name="Model" value="" class="field-control" placeholder="@Model.Model" autocomplete="off" />
+            <p class="field-hint">Current: <code>@Model.Model</code>. Leave blank to keep it unchanged.</p>
+        </div>
+
+        <button type="submit" class="btn-eztbm btn-eztbm--primary btn-eztbm--block">Save Changes</button>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/settings.js"></script>
+}

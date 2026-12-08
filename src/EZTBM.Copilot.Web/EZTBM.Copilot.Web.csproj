@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>netcoreapp2.0</TargetFramework>
+    <UserSecretsId>eztbm-copilot-web-3a7c9e21-4f6b-4d1a-9c2e-7b5f1a8d3c6e</UserSecretsId>
+  </PropertyGroup>
+
+  <!-- netcoreapp2.0 has no implicit shared-framework reference (that started in 2.1); the
+       Microsoft.AspNetCore.All metapackage must be referenced explicitly to get MVC, Session,
+       Kestrel, etc. System.Text.Json doesn't exist before .NET Core 3.0, so Newtonsoft.Json
+       replaces it everywhere JSON is (de)serialized. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.All" Version="2.0.9" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="2.0.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="11.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Content\API_DOCUMENTATION.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

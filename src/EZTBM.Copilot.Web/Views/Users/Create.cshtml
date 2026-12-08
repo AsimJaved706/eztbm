@@ -1,0 +1,22 @@
+@model EZTBM.Copilot.Web.Models.SaveUserRequestDto
+@{
+    ViewData["Title"] = "New User";
+    ViewData["MainClass"] = "app-main--narrow";
+}
+
+<div class="card-eztbm login-card">
+    <div class="login-header">
+        <h1 class="login-title">New User</h1>
+        <p class="login-subtitle">Added to @ViewBag.UserInfo.CompanyName only.</p>
+    </div>
+
+    <form asp-action="Create" method="post">
+        @await Html.PartialAsync("_Form")
+        <button type="submit" class="btn-eztbm btn-eztbm--primary btn-eztbm--block">Create User</button>
+        <a asp-action="Index" class="btn-eztbm btn-eztbm--secondary btn-eztbm--block mt-2">Cancel</a>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/users-admin.js"></script>
+}
