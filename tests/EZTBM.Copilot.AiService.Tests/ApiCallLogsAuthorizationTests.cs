@@ -75,7 +75,7 @@ public class ApiCallLogsAuthorizationTests : IClassFixture<LocalDbFixture>
     public async Task Get_NonAdminNoFilter_SeesOnlyOwnRows()
     {
         var result = await _controller.Get(_fixture.AliceUserId, requestId: null, conversationId: null, page: 1);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<ApiCallLogRow>>(((OkObjectResult)result).Value);
+        var rows = Assert.IsAssignableFrom<PagedResult<ApiCallLogRow>>(((OkObjectResult)result).Value).Rows;
 
         Assert.Contains(rows, r => r.RequestId == _aliceRequestId);
         Assert.DoesNotContain(rows, r => r.RequestId == _bobRequestId);
@@ -85,7 +85,7 @@ public class ApiCallLogsAuthorizationTests : IClassFixture<LocalDbFixture>
     public async Task Get_AdminNoFilter_SeesAllRowsInOwnCompanyOnly()
     {
         var result = await _controller.Get(_fixture.CioUserId, requestId: null, conversationId: null, page: 1);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<ApiCallLogRow>>(((OkObjectResult)result).Value);
+        var rows = Assert.IsAssignableFrom<PagedResult<ApiCallLogRow>>(((OkObjectResult)result).Value).Rows;
 
         Assert.Contains(rows, r => r.RequestId == _aliceRequestId);
         Assert.Contains(rows, r => r.RequestId == _bobRequestId);
@@ -96,7 +96,7 @@ public class ApiCallLogsAuthorizationTests : IClassFixture<LocalDbFixture>
     public async Task Get_NonAdminRequestingSomeoneElsesRequestId_ReturnsEmptyNotError()
     {
         var result = await _controller.Get(_fixture.AliceUserId, requestId: _bobRequestId, conversationId: null, page: 1);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<ApiCallLogRow>>(((OkObjectResult)result).Value);
+        var rows = Assert.IsAssignableFrom<PagedResult<ApiCallLogRow>>(((OkObjectResult)result).Value).Rows;
 
         Assert.Empty(rows);
     }
@@ -105,7 +105,7 @@ public class ApiCallLogsAuthorizationTests : IClassFixture<LocalDbFixture>
     public async Task Get_AdminRequestingAnotherCompanysRequestId_ReturnsEmpty()
     {
         var result = await _controller.Get(_fixture.CioUserId, requestId: _bobBRequestId, conversationId: null, page: 1);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<ApiCallLogRow>>(((OkObjectResult)result).Value);
+        var rows = Assert.IsAssignableFrom<PagedResult<ApiCallLogRow>>(((OkObjectResult)result).Value).Rows;
 
         Assert.Empty(rows);
     }

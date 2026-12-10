@@ -112,7 +112,7 @@ public class ChatOrchestratorTests : IClassFixture<LocalDbFixture>
 
         mock.Verify(c => c.SendAsync(It.IsAny<LlmRequest>(), It.IsAny<CancellationToken>()), Times.Once);
 
-        var logRows = await _logRepo.GetByRequestIdAsync(response.RequestId, _fixture.CompanyAId, null, page: 1);
+        var logRows = (await _logRepo.GetByRequestIdAsync(response.RequestId, _fixture.CompanyAId, null, page: 1)).Rows;
         Assert.Contains(logRows, r => r.StepName == "LlmCall");
         Assert.DoesNotContain(logRows, r => r.StepName == "ToolCall" || r.StepName == "Authorization" || r.StepName == "ToolResult");
         Assert.Contains(logRows, r => r.StepName == "FinalAnswer");
@@ -139,7 +139,7 @@ public class ChatOrchestratorTests : IClassFixture<LocalDbFixture>
 
         Assert.Equal(2, response.AiCalls);
 
-        var logRows = await _logRepo.GetByRequestIdAsync(response.RequestId, _fixture.CompanyAId, null, page: 1);
+        var logRows = (await _logRepo.GetByRequestIdAsync(response.RequestId, _fixture.CompanyAId, null, page: 1)).Rows;
         Assert.Equal(2, logRows.Count(r => r.StepName == "ToolCall"));
         Assert.Equal(2, logRows.Count(r => r.StepName == "Authorization"));
         Assert.Equal(2, logRows.Count(r => r.StepName == "ToolResult"));
@@ -160,7 +160,7 @@ public class ChatOrchestratorTests : IClassFixture<LocalDbFixture>
 
         Assert.Contains("narrow the question", response.Answer, StringComparison.OrdinalIgnoreCase);
 
-        var logRows = await _logRepo.GetByRequestIdAsync(response.RequestId, _fixture.CompanyAId, null, page: 1);
+        var logRows = (await _logRepo.GetByRequestIdAsync(response.RequestId, _fixture.CompanyAId, null, page: 1)).Rows;
         Assert.Contains(logRows, r => r.StepName == "Error" && r.Status == "Failed");
         // No FinalAnswer step: the max-rounds fallback path returns before step 7 post-processing.
     }
@@ -184,7 +184,7 @@ public class ChatOrchestratorTests : IClassFixture<LocalDbFixture>
         var orchestrator = BuildOrchestrator(mock);
         var response = await orchestrator.HandleChatAsync(new ChatRequest(_fixture.AliceUserId, null, "Full run for secret check"));
 
-        var logRows = await _logRepo.GetByRequestIdAsync(response.RequestId, _fixture.CompanyAId, null, page: 1);
+        var logRows = (await _logRepo.GetByRequestIdAsync(response.RequestId, _fixture.CompanyAId, null, page: 1)).Rows;
         foreach (var row in logRows)
         {
             var fields = new[] { row.UserQuery, row.Input, row.Output, row.ErrorMessage };

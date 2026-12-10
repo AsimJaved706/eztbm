@@ -200,20 +200,30 @@ public class AiRequestLogRepository
     /// companyId always, and to restrictUserId when the caller isn't an admin -- a non-admin
     /// asking for someone else's requestId gets an empty result, not an error.
     /// </summary>
-    public async Task<IReadOnlyList<AiRequestLogRow>> GetByRequestIdAsync(
+    public async Task<PagedResult<AiRequestLogRow>> GetByRequestIdAsync(
         Guid requestId, int companyId, int? restrictUserId, int page, CancellationToken ct = default)
     {
         using (var conn = _factory.Create())
         {
         var skip = (Math.Max(page, 1) - 1) * PageSize;
-        var rows = await conn.QueryAsync<AiRequestLogRow>(
+        var parameters = new { requestId, companyId, restrictUserId, skip, take = PageSize };
+
+        using (var multi = await conn.QueryMultipleAsync(
             @"SELECT * FROM AiRequestLog
               WHERE RequestId = @requestId AND CompanyId = @companyId
                 AND (@restrictUserId IS NULL OR UserId = @restrictUserId)
               ORDER BY StepNo ASC
-              OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
-            new { requestId, companyId, restrictUserId, skip, take = PageSize });
-        return rows.ToList();
+              OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY;
+
+              SELECT COUNT(1) FROM AiRequestLog
+              WHERE RequestId = @requestId AND CompanyId = @companyId
+                AND (@restrictUserId IS NULL OR UserId = @restrictUserId);",
+            parameters))
+        {
+            var rows = (await multi.ReadAsync<AiRequestLogRow>()).ToList();
+            var totalCount = await multi.ReadSingleAsync<int>();
+            return new PagedResult<AiRequestLogRow>(rows, totalCount, Math.Max(page, 1), PageSize);
+        }
             }
 }
 
@@ -221,14 +231,16 @@ public class AiRequestLogRepository
     /// Newest-first by LogId, optionally filtered to one conversation. Scoped to companyId
     /// always, and to restrictUserId when the caller isn't an admin (see GetByRequestIdAsync).
     /// </summary>
-    public async Task<IReadOnlyList<AiRequestLogRow>> GetByConversationOrAllAsync(
+    public async Task<PagedResult<AiRequestLogRow>> GetByConversationOrAllAsync(
         Guid? conversationId, int companyId, int? restrictUserId, int page,
         DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
     {
         using (var conn = _factory.Create())
         {
         var skip = (Math.Max(page, 1) - 1) * PageSize;
-        var rows = await conn.QueryAsync<AiRequestLogRow>(
+        var parameters = new { conversationId, companyId, restrictUserId, fromDate, toDate, skip, take = PageSize };
+
+        using (var multi = await conn.QueryMultipleAsync(
             @"SELECT * FROM AiRequestLog
               WHERE (@conversationId IS NULL OR ConversationId = @conversationId)
                 AND CompanyId = @companyId
@@ -236,9 +248,20 @@ public class AiRequestLogRepository
                 AND (@fromDate IS NULL OR Timestamp >= @fromDate)
                 AND (@toDate IS NULL OR Timestamp < @toDate)
               ORDER BY LogId DESC
-              OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
-            new { conversationId, companyId, restrictUserId, fromDate, toDate, skip, take = PageSize });
-        return rows.ToList();
+              OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY;
+
+              SELECT COUNT(1) FROM AiRequestLog
+              WHERE (@conversationId IS NULL OR ConversationId = @conversationId)
+                AND CompanyId = @companyId
+                AND (@restrictUserId IS NULL OR UserId = @restrictUserId)
+                AND (@fromDate IS NULL OR Timestamp >= @fromDate)
+                AND (@toDate IS NULL OR Timestamp < @toDate);",
+            parameters))
+        {
+            var rows = (await multi.ReadAsync<AiRequestLogRow>()).ToList();
+            var totalCount = await multi.ReadSingleAsync<int>();
+            return new PagedResult<AiRequestLogRow>(rows, totalCount, Math.Max(page, 1), PageSize);
+        }
             }
 }
 

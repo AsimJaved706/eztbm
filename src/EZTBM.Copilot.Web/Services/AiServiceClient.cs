@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -90,7 +91,7 @@ public class AiServiceClient
         return result;
     }
 
-    public async Task<IReadOnlyList<AiRequestLogRowDto>> GetLogsAsync(
+    public async Task<PagedResultDto<AiRequestLogRowDto>> GetLogsAsync(
         int requestingUserId, Guid? requestId, Guid? conversationId, int page,
         DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default(CancellationToken))
     {
@@ -99,11 +100,11 @@ public class AiServiceClient
         if (conversationId.HasValue) query += $"&conversationId={conversationId.Value}";
         query += DateRangeQuery(fromDate, toDate);
 
-        var result = await GetJsonAsync<List<AiRequestLogRowDto>>(query, ct);
-        return result ?? new List<AiRequestLogRowDto>();
+        var result = await GetJsonAsync<PagedResultDto<AiRequestLogRowDto>>(query, ct);
+        return result ?? new PagedResultDto<AiRequestLogRowDto>();
     }
 
-    public async Task<IReadOnlyList<ApiCallLogRowDto>> GetApiCallLogsAsync(
+    public async Task<PagedResultDto<ApiCallLogRowDto>> GetApiCallLogsAsync(
         int requestingUserId, Guid? requestId, Guid? conversationId, int page,
         DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default(CancellationToken))
     {
@@ -112,8 +113,8 @@ public class AiServiceClient
         if (conversationId.HasValue) query += $"&conversationId={conversationId.Value}";
         query += DateRangeQuery(fromDate, toDate);
 
-        var result = await GetJsonAsync<List<ApiCallLogRowDto>>(query, ct);
-        return result ?? new List<ApiCallLogRowDto>();
+        var result = await GetJsonAsync<PagedResultDto<ApiCallLogRowDto>>(query, ct);
+        return result ?? new PagedResultDto<ApiCallLogRowDto>();
     }
 
     public async Task<IReadOnlyList<ApiCallLogRowDto>> GetApiCallLogsExportAsync(
@@ -217,6 +218,34 @@ public class AiServiceClient
         query += DateRangeQuery(fromDate, toDate);
         var result = await GetJsonAsync<UsageReportDto>(query, ct);
         return result ?? new UsageReportDto(new UsageSummaryDto(0, 0, 0m), new List<UsageByUserDto>(), new List<UsageByDayDto>());
+    }
+
+    /// <summary>
+    /// Posts an uploaded Excel file to AiService's super-admin import endpoint as multipart/form-data
+    /// (the one call this client makes that isn't plain JSON -- see AiService's
+    /// Controllers/DataImportController.cs). Returns the parsed ImportResultDto on both 200 (import
+    /// ran, Success may still be false with a populated Errors list) and 403 (caller trusts the
+    /// Web-side AdminAuthFilter gate, but AiService re-checks independently); other failures throw.
+    /// </summary>
+    public async Task<ImportResultDto> UploadDataImportAsync(
+        Stream file, string fileName, int requestingUserId, CancellationToken ct = default(CancellationToken))
+    {
+        using (var form = new MultipartFormDataContent())
+        {
+            form.Add(new StringContent(requestingUserId.ToString()), "requestingUserId");
+            var fileContent = new StreamContent(file);
+            fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+            form.Add(fileContent, "file", fileName);
+
+            var response = await _http.PostAsync("api/admin/data-import", form, ct);
+
+            if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                return new ImportResultDto { Success = false, Errors = { new ImportErrorDto { Sheet = "", Row = 0, Message = "Not authorized." } } };
+
+            response.EnsureSuccessStatusCode();
+            var json = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<ImportResultDto>(json) ?? new ImportResultDto { Success = false };
+        }
     }
 
     private static async Task<(bool Success, string Error, int? UserId)> ReadSaveResultAsync(HttpResponseMessage response)

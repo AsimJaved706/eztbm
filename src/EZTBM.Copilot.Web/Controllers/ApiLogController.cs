@@ -37,16 +37,18 @@ public class ApiLogController : Controller
         Guid? requestId, Guid? conversationId, int page = 1, DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
     {
         var info = HttpContext.Session.GetUserInfo();
-        var rows = await _ai.GetApiCallLogsAsync(info.UserId, requestId, conversationId, page, fromDate, InclusiveEndOfDay(toDate), ct);
+        var result = await _ai.GetApiCallLogsAsync(info.UserId, requestId, conversationId, page, fromDate, InclusiveEndOfDay(toDate), ct);
 
         ViewBag.RequestId = requestId;
         ViewBag.ConversationId = conversationId;
         ViewBag.Page = page;
+        ViewBag.TotalCount = result.TotalCount;
+        ViewBag.PageSize = result.PageSize;
         ViewBag.FromDate = fromDate;
         ViewBag.ToDate = toDate;
         ViewBag.UserInfo = info;
 
-        return View(rows);
+        return View(result.Rows);
     }
 
     public async Task<IActionResult> Export(Guid? requestId, Guid? conversationId, DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)

@@ -75,7 +75,7 @@ public class LogsAuthorizationTests : IClassFixture<LocalDbFixture>
     public async Task Get_NonAdminNoFilter_SeesOnlyOwnRows()
     {
         var result = await _controller.Get(_fixture.AliceUserId, requestId: null, conversationId: null, page: 1);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<AiRequestLogRow>>(((OkObjectResult)result).Value);
+        var rows = Assert.IsAssignableFrom<PagedResult<AiRequestLogRow>>(((OkObjectResult)result).Value).Rows;
 
         Assert.All(rows, r => Assert.Equal(_fixture.AliceUserId, r.UserId));
         Assert.Contains(rows, r => r.RequestId == _aliceRequestId);
@@ -86,7 +86,7 @@ public class LogsAuthorizationTests : IClassFixture<LocalDbFixture>
     public async Task Get_AdminNoFilter_SeesAllRowsInOwnCompanyOnly()
     {
         var result = await _controller.Get(_fixture.CioUserId, requestId: null, conversationId: null, page: 1);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<AiRequestLogRow>>(((OkObjectResult)result).Value);
+        var rows = Assert.IsAssignableFrom<PagedResult<AiRequestLogRow>>(((OkObjectResult)result).Value).Rows;
 
         Assert.Contains(rows, r => r.RequestId == _aliceRequestId);
         Assert.Contains(rows, r => r.RequestId == _bobRequestId);
@@ -97,7 +97,7 @@ public class LogsAuthorizationTests : IClassFixture<LocalDbFixture>
     public async Task Get_NonAdminRequestingSomeoneElsesRequestId_ReturnsEmptyNotError()
     {
         var result = await _controller.Get(_fixture.AliceUserId, requestId: _bobRequestId, conversationId: null, page: 1);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<AiRequestLogRow>>(((OkObjectResult)result).Value);
+        var rows = Assert.IsAssignableFrom<PagedResult<AiRequestLogRow>>(((OkObjectResult)result).Value).Rows;
 
         Assert.Empty(rows);
     }
@@ -106,7 +106,7 @@ public class LogsAuthorizationTests : IClassFixture<LocalDbFixture>
     public async Task Get_AdminRequestingAnotherCompanysRequestId_ReturnsEmpty()
     {
         var result = await _controller.Get(_fixture.CioUserId, requestId: _bobBRequestId, conversationId: null, page: 1);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<AiRequestLogRow>>(((OkObjectResult)result).Value);
+        var rows = Assert.IsAssignableFrom<PagedResult<AiRequestLogRow>>(((OkObjectResult)result).Value).Rows;
 
         Assert.Empty(rows);
     }
@@ -115,7 +115,7 @@ public class LogsAuthorizationTests : IClassFixture<LocalDbFixture>
     public async Task Get_OwnRequestId_NonAdminSeesIt()
     {
         var result = await _controller.Get(_fixture.AliceUserId, requestId: _aliceRequestId, conversationId: null, page: 1);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<AiRequestLogRow>>(((OkObjectResult)result).Value);
+        var rows = Assert.IsAssignableFrom<PagedResult<AiRequestLogRow>>(((OkObjectResult)result).Value).Rows;
 
         Assert.Single(rows);
     }

@@ -4,21 +4,25 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace EZTBM.Copilot.DataImport
+namespace EZTBM.Copilot.ImportShared
 {
 
 // One record per spreadsheet row. Field names mirror the real column headers
-// (see plan section "Real spreadsheet columns" / ASSUMPTIONS.md).
+// (see plan section "Real spreadsheet columns" / ASSUMPTIONS.md). RowNumber is the
+// 1-based Excel row (including the header row), used to report validation errors
+// against the row the admin would see if they opened the file.
 
 public class CostCenterRow
 {
+    public int RowNumber { get; }
     public string Customer { get; }
     public string CcNumber { get; }
     public string CcName { get; }
     public string CcOwner { get; }
 
-    public CostCenterRow(string Customer, string CcNumber, string CcName, string CcOwner)
+    public CostCenterRow(int RowNumber, string Customer, string CcNumber, string CcName, string CcOwner)
     {
+        this.RowNumber = RowNumber;
         this.Customer = Customer;
         this.CcNumber = CcNumber;
         this.CcName = CcName;
@@ -28,14 +32,16 @@ public class CostCenterRow
 
 public class AccountRow
 {
+    public int RowNumber { get; }
     public string Customer { get; }
     public string AccountNumber { get; }
     public string AccountDescription { get; }
     public string Type { get; }
     public string FinanceCategory { get; }
 
-    public AccountRow(string Customer, string AccountNumber, string AccountDescription, string Type, string FinanceCategory)
+    public AccountRow(int RowNumber, string Customer, string AccountNumber, string AccountDescription, string Type, string FinanceCategory)
     {
+        this.RowNumber = RowNumber;
         this.Customer = Customer;
         this.AccountNumber = AccountNumber;
         this.AccountDescription = AccountDescription;
@@ -46,11 +52,13 @@ public class AccountRow
 
 public class VendorRow
 {
+    public int RowNumber { get; }
     public string VendorNumber { get; }
     public string VendorName { get; }
 
-    public VendorRow(string VendorNumber, string VendorName)
+    public VendorRow(int RowNumber, string VendorNumber, string VendorName)
     {
+        this.RowNumber = RowNumber;
         this.VendorNumber = VendorNumber;
         this.VendorName = VendorName;
     }
@@ -58,6 +66,7 @@ public class VendorRow
 
 public class ServiceCatalogRow
 {
+    public int RowNumber { get; }
     public string Customer { get; }
     public string CcNumber { get; }
     public string CcName { get; }
@@ -71,8 +80,9 @@ public class ServiceCatalogRow
     public decimal? LaborCost { get; }
     public decimal? TotalInitialCost { get; }
 
-    public ServiceCatalogRow(string Customer, string CcNumber, string CcName, string ServiceName, string ServiceOwner, string ConsumptionUnit, string ServiceCategory, string ServiceCode, int FiscalYear, decimal? DirectCost, decimal? LaborCost, decimal? TotalInitialCost)
+    public ServiceCatalogRow(int RowNumber, string Customer, string CcNumber, string CcName, string ServiceName, string ServiceOwner, string ConsumptionUnit, string ServiceCategory, string ServiceCode, int FiscalYear, decimal? DirectCost, decimal? LaborCost, decimal? TotalInitialCost)
     {
+        this.RowNumber = RowNumber;
         this.Customer = Customer;
         this.CcNumber = CcNumber;
         this.CcName = CcName;
@@ -90,13 +100,15 @@ public class ServiceCatalogRow
 
 public class BusinessUnitRow
 {
+    public int RowNumber { get; }
     public string Customer { get; }
     public string BuNumber { get; }
     public string BuName { get; }
     public string BuOwner { get; }
 
-    public BusinessUnitRow(string Customer, string BuNumber, string BuName, string BuOwner)
+    public BusinessUnitRow(int RowNumber, string Customer, string BuNumber, string BuName, string BuOwner)
     {
+        this.RowNumber = RowNumber;
         this.Customer = Customer;
         this.BuNumber = BuNumber;
         this.BuName = BuName;
@@ -106,12 +118,14 @@ public class BusinessUnitRow
 
 public class UserRow
 {
+    public int RowNumber { get; }
     public string Customer { get; }
     public string Name { get; }
     public string Role { get; }
 
-    public UserRow(string Customer, string Name, string Role)
+    public UserRow(int RowNumber, string Customer, string Name, string Role)
     {
+        this.RowNumber = RowNumber;
         this.Customer = Customer;
         this.Name = Name;
         this.Role = Role;
@@ -120,10 +134,11 @@ public class UserRow
 
 public class ActualsRow
 {
+    public int RowNumber { get; }
     public string AccountNumber { get; }
     public string ExpenseDescription { get; }
     public string VendorNumber { get; }
-    public decimal AmountUsd { get; }
+    public decimal? AmountUsd { get; }
     public string VendorName { get; }
     public string AccountDescription { get; }
     public string SpendCategory { get; }
@@ -138,8 +153,9 @@ public class ActualsRow
     public string AllocatedService { get; }
     public string ServiceMappingStatus { get; }
 
-    public ActualsRow(string AccountNumber, string ExpenseDescription, string VendorNumber, decimal AmountUsd, string VendorName, string AccountDescription, string SpendCategory, string CostCenterName, string CostCenterNumber, string CcOwnerName, string AccountingPeriod, int FiscalYear, string Customer, string ContractNumber, string ServiceCode, string AllocatedService, string ServiceMappingStatus)
+    public ActualsRow(int RowNumber, string AccountNumber, string ExpenseDescription, string VendorNumber, decimal? AmountUsd, string VendorName, string AccountDescription, string SpendCategory, string CostCenterName, string CostCenterNumber, string CcOwnerName, string AccountingPeriod, int FiscalYear, string Customer, string ContractNumber, string ServiceCode, string AllocatedService, string ServiceMappingStatus)
     {
+        this.RowNumber = RowNumber;
         this.AccountNumber = AccountNumber;
         this.ExpenseDescription = ExpenseDescription;
         this.VendorNumber = VendorNumber;
@@ -162,6 +178,7 @@ public class ActualsRow
 
 public class BudgetRow
 {
+    public int RowNumber { get; }
     public string Customer { get; }
     public int FiscalYear { get; }
     public string AccountNumber { get; }
@@ -188,8 +205,9 @@ public class BudgetRow
     public decimal? Dec { get; }
     public decimal? Total { get; }
 
-    public BudgetRow(string Customer, int FiscalYear, string AccountNumber, string AccountDescription, string ItemDescription, string CostCenterNumber, string CostCenterName, string CostCenterOwnerName, string VendorNumber, string VendorName, string SpendCategory, string ContractNumber, decimal? Jan, decimal? Feb, decimal? Mar, decimal? Apr, decimal? May, decimal? Jun, decimal? Jul, decimal? Aug, decimal? Sep, decimal? Oct, decimal? Nov, decimal? Dec, decimal? Total)
+    public BudgetRow(int RowNumber, string Customer, int FiscalYear, string AccountNumber, string AccountDescription, string ItemDescription, string CostCenterNumber, string CostCenterName, string CostCenterOwnerName, string VendorNumber, string VendorName, string SpendCategory, string ContractNumber, decimal? Jan, decimal? Feb, decimal? Mar, decimal? Apr, decimal? May, decimal? Jun, decimal? Jul, decimal? Aug, decimal? Sep, decimal? Oct, decimal? Nov, decimal? Dec, decimal? Total)
     {
+        this.RowNumber = RowNumber;
         this.Customer = Customer;
         this.FiscalYear = FiscalYear;
         this.AccountNumber = AccountNumber;

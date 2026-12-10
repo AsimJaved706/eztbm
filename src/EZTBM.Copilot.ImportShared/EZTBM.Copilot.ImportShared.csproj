@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netcoreapp2.0</TargetFramework>
+    <!-- Pinned to match AiService/Web/DataImport's Microsoft.AspNetCore.All 2.0.9 reference.
+         Without this, a self-contained `dotnet publish -r linux-x64` of a referencing project
+         picks a different Microsoft.NETCore.App patch version for this project's own restore
+         than for the referencing project's, and NETSDK1061 fails the whole publish. -->
+    <RuntimeFrameworkVersion>2.0.9</RuntimeFrameworkVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.95.4" />
+  </ItemGroup>
+
+</Project>

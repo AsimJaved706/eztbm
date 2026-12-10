@@ -1,4 +1,5 @@
 @model IReadOnlyList<EZTBM.Copilot.Web.Models.AiRequestLogRowDto>
+@using Microsoft.AspNetCore.Routing
 @{
     ViewData["Title"] = "Log";
     ViewData["MainClass"] = "app-main--full";
@@ -113,23 +114,23 @@
                     <td class="mono">@row.Timestamp.ToString("u")</td>
                     <td>@row.CompanyId</td>
                     <td>@row.UserId</td>
-                    <td>@row.UserRole</td>
+                    <td class="col-wrap">@row.UserRole</td>
                     <td class="col-wrap">
                         @if (!string.IsNullOrEmpty(row.UserQuery))
                         {
-                            <details><summary>@Truncate(row.UserQuery)</summary><pre>@row.UserQuery</pre></details>
+                            <button type="button" class="payload-view-btn" data-title="User Query" data-payload="@row.UserQuery">@Truncate(row.UserQuery)</button>
                         }
                     </td>
                     <td class="col-wrap">
                         @if (!string.IsNullOrEmpty(row.Input))
                         {
-                            <details><summary>@Truncate(row.Input)</summary><pre>@row.Input</pre></details>
+                            <button type="button" class="payload-view-btn" data-title="Input" data-payload="@row.Input">@Truncate(row.Input)</button>
                         }
                     </td>
                     <td class="col-wrap">
                         @if (!string.IsNullOrEmpty(row.Output))
                         {
-                            <details><summary>@Truncate(row.Output)</summary><pre>@row.Output</pre></details>
+                            <button type="button" class="payload-view-btn" data-title="Output" data-payload="@row.Output">@Truncate(row.Output)</button>
                         }
                     </td>
                     <td>@row.ToolName</td>
@@ -152,7 +153,7 @@
                     <td class="col-wrap">
                         @if (!string.IsNullOrEmpty(row.ErrorMessage))
                         {
-                            <details><summary>@Truncate(row.ErrorMessage)</summary><pre>@row.ErrorMessage</pre></details>
+                            <button type="button" class="payload-view-btn" data-title="Error Message" data-payload="@row.ErrorMessage">@Truncate(row.ErrorMessage)</button>
                         }
                     </td>
                 </tr>
@@ -161,22 +162,11 @@
         </table>
     </div>
 
-    <div class="log-pagination">
-        @if (page > 1)
+    @{
+        var pagerRouteValues = new RouteValueDictionary
         {
-            <a asp-action="Index" asp-route-requestId="@requestId" asp-route-conversationId="@conversationId" asp-route-page="@(page - 1)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-                Prev
-            </a>
-        }
-        else
-        {
-            <span class="log-pagination-spacer">&nbsp;</span>
-        }
-        <span class="field-hint mb-0">Page @(page)</span>
-        <a asp-action="Index" asp-route-requestId="@requestId" asp-route-conversationId="@conversationId" asp-route-page="@(page + 1)">
-            Next
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-        </a>
-    </div>
+            ["requestId"] = requestId, ["conversationId"] = conversationId, ["fromDate"] = fromDate, ["toDate"] = toDate,
+        };
+    }
+    @await Html.PartialAsync("_Pager", new PagerViewModel { Page = page, PageSize = (int)ViewBag.PageSize, TotalCount = (int)ViewBag.TotalCount, Controller = "Log", Action = "Index", RouteValues = pagerRouteValues })
 </div>

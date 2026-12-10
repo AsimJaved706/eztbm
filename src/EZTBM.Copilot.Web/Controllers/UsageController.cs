@@ -16,6 +16,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 using EZTBM.Copilot.Web.Filters;
+using EZTBM.Copilot.Web.Models;
 using EZTBM.Copilot.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -48,6 +49,34 @@ public class UsageController : Controller
         ViewBag.FromDate = fromDate;
         ViewBag.ToDate = toDate;
         return View(report);
+    }
+
+    public async Task<IActionResult> ExportByDay(int days = 30, DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
+    {
+        var info = HttpContext.Session.GetUserInfo();
+        var report = await _ai.GetUsageAsync(info.CompanyId, info.UserId, days, fromDate, toDate?.Date.AddDays(1), ct);
+
+        var headers = new[] { "Day", "AiCalls", "TotalTokens", "TotalCostUsd" };
+        var rows = report.ByDay.OrderByDescending(d => d.Day).Select(d => (IReadOnlyList<object>)new object[]
+        {
+            d.Day, d.AiCalls, d.TotalTokens, d.TotalCostUsd
+        });
+
+        return File(CsvWriter.Write(headers, rows), "text/csv", "UsageByDay.csv");
+    }
+
+    public async Task<IActionResult> ExportByUser(int days = 30, DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
+    {
+        var info = HttpContext.Session.GetUserInfo();
+        var report = await _ai.GetUsageAsync(info.CompanyId, info.UserId, days, fromDate, toDate?.Date.AddDays(1), ct);
+
+        var headers = new[] { "User", "AiCalls", "TotalTokens", "TotalCostUsd" };
+        var rows = report.ByUser.Select(u => (IReadOnlyList<object>)new object[]
+        {
+            u.UserName, u.AiCalls, u.TotalTokens, u.TotalCostUsd
+        });
+
+        return File(CsvWriter.Write(headers, rows), "text/csv", "UsageByUser.csv");
     }
 }
 }

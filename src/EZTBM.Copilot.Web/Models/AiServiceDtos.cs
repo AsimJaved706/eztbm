@@ -24,6 +24,17 @@ namespace EZTBM.Copilot.Web.Models
 // PropertyNameCaseInsensitive=true so the camelCase JSON ASP.NET Core emits (companyId, etc.)
 // binds to these PascalCase properties without needing JsonPropertyName attributes.
 
+/// <summary>Mirrors AiService's PagedResult&lt;T&gt; -- one page of rows plus the total row count
+/// across all pages, so the Log/ApiLog pages can render a real numbered pager instead of a bare
+/// Prev/Next with no sense of scale.</summary>
+public class PagedResultDto<T>
+{
+    public List<T> Rows { get; set; } = new List<T>();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+}
+
 public class CompanyDto
 {
     public int CompanyId { get; }
@@ -264,5 +275,28 @@ public class UserOptionDto
         this.Name = Name;
         this.RoleLabel = RoleLabel;
     }
+}
+
+/// <summary>Per-table inserted/updated counts, part of ImportResultDto.</summary>
+public class ImportTableResultDto
+{
+    public int Inserted { get; set; }
+    public int Updated { get; set; }
+}
+
+/// <summary>Sheet/row/message for a validation failure, part of ImportResultDto.</summary>
+public class ImportErrorDto
+{
+    public string Sheet { get; set; }
+    public int Row { get; set; }
+    public string Message { get; set; }
+}
+
+/// <summary>Mirrors AiService's DataImportController response shape (api/admin/data-import).</summary>
+public class ImportResultDto
+{
+    public bool Success { get; set; }
+    public Dictionary<string, ImportTableResultDto> Tables { get; set; } = new Dictionary<string, ImportTableResultDto>();
+    public List<ImportErrorDto> Errors { get; set; } = new List<ImportErrorDto>();
 }
 }

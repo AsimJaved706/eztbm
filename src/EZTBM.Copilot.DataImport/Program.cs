@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Data;
 using ClosedXML.Excel;
 using Dapper;
-using EZTBM.Copilot.DataImport;
+using EZTBM.Copilot.ImportShared;
 using System.Data.SqlClient;
 
 namespace EZTBM.Copilot.DataImport
@@ -75,7 +75,7 @@ namespace EZTBM.Copilot.DataImport
 
                 // ---- 3. Users + UserRoles ----
                 Console.WriteLine("Reading and inserting Users + UserRoles...");
-                var userRows = Readers.ReadUsers(wb);
+                var userRows = Readers.ReadUsers(wb.Worksheet("Users"));
                 var distinctUsers = userRows
                     .Select(u => (u.Customer, u.Name))
                     .Distinct()
@@ -105,7 +105,7 @@ namespace EZTBM.Copilot.DataImport
 
                 // ---- 4. CostCenters / Accounts / Vendors / ServiceCatalog / BusinessUnits ----
                 Console.WriteLine("Reading and inserting CostCenters...");
-                var ccRows = Readers.ReadCostCenters(wb);
+                var ccRows = Readers.ReadCostCenters(wb.Worksheet("Cost Centers"));
                 var ccTable = SqlLoader.NewTable(
                     ("CompanyId", typeof(int)), ("CostCenterNumber", typeof(string)),
                     ("CostCenterName", typeof(string)), ("CcOwnerName", typeof(string)));
@@ -114,7 +114,7 @@ namespace EZTBM.Copilot.DataImport
                 SqlLoader.BulkInsert(conn, "CostCenters", ccTable);
 
                 Console.WriteLine("Reading and inserting Accounts...");
-                var acctRows = Readers.ReadAccounts(wb);
+                var acctRows = Readers.ReadAccounts(wb.Worksheet("Accounts"));
                 var acctTable = SqlLoader.NewTable(
                     ("CompanyId", typeof(int)), ("AccountNumber", typeof(string)), ("AccountDescription", typeof(string)),
                     ("Type", typeof(string)), ("FinanceCategory", typeof(string)));
@@ -124,14 +124,14 @@ namespace EZTBM.Copilot.DataImport
                 SqlLoader.BulkInsert(conn, "Accounts", acctTable);
 
                 Console.WriteLine("Reading and inserting Vendors...");
-                var vendorRows = Readers.ReadVendors(wb);
+                var vendorRows = Readers.ReadVendors(wb.Worksheet("Vendors"));
                 var vendorTable = SqlLoader.NewTable(("VendorNumber", typeof(string)), ("VendorName", typeof(string)));
                 foreach (var r in vendorRows.GroupBy(v => v.VendorNumber).Select(g => g.First()))
                     vendorTable.Rows.Add(r.VendorNumber, r.VendorName);
                 SqlLoader.BulkInsert(conn, "Vendors", vendorTable);
 
                 Console.WriteLine("Reading and inserting ServiceCatalog...");
-                var svcRows = Readers.ReadServiceCatalog(wb);
+                var svcRows = Readers.ReadServiceCatalog(wb.Worksheet("Service Catalog"));
                 var svcTable = SqlLoader.NewTable(
                     ("CompanyId", typeof(int)), ("CostCenterNumber", typeof(string)), ("CostCenterName", typeof(string)),
                     ("ServiceName", typeof(string)), ("ServiceOwnerName", typeof(string)), ("ConsumptionUnit", typeof(string)),
@@ -145,7 +145,7 @@ namespace EZTBM.Copilot.DataImport
                 SqlLoader.BulkInsert(conn, "ServiceCatalog", svcTable);
 
                 Console.WriteLine("Reading and inserting BusinessUnits...");
-                var buRows = Readers.ReadBusinessUnits(wb);
+                var buRows = Readers.ReadBusinessUnits(wb.Worksheet("Business Units"));
                 var buTable = SqlLoader.NewTable(
                     ("CompanyId", typeof(int)), ("BuNumber", typeof(string)), ("BuName", typeof(string)), ("BuOwnerName", typeof(string)));
                 foreach (var r in buRows)
@@ -162,7 +162,7 @@ namespace EZTBM.Copilot.DataImport
 
                 // ---- 6. Actuals (resolve FKs in memory, then bulk insert) ----
                 Console.WriteLine("Reading and inserting Actuals...");
-                var actualsRows = Readers.ReadActuals(wb);
+                var actualsRows = Readers.ReadActuals(wb.Worksheet("Actuals"));
                 var actualsTable = SqlLoader.NewTable(
                     ("CompanyId", typeof(int)), ("AccountId", typeof(int?)), ("AccountNumber", typeof(string)),
                     ("ExpenseDescription", typeof(string)), ("VendorId", typeof(int?)), ("VendorNumber", typeof(string)),
@@ -180,7 +180,7 @@ namespace EZTBM.Copilot.DataImport
                     actualsTable.Rows.Add(
                         companyId, SqlLoader.OrDbNull(accountId), r.AccountNumber, SqlLoader.OrDbNull(r.ExpenseDescription),
                         SqlLoader.OrDbNull(vendorId), SqlLoader.OrDbNull(r.VendorNumber), SqlLoader.OrDbNull(r.VendorName),
-                        r.AmountUsd, SqlLoader.OrDbNull(r.AccountDescription), SqlLoader.OrDbNull(r.SpendCategory),
+                        r.AmountUsd ?? 0m, SqlLoader.OrDbNull(r.AccountDescription), SqlLoader.OrDbNull(r.SpendCategory),
                         SqlLoader.OrDbNull(costCenterId), r.CostCenterNumber, SqlLoader.OrDbNull(r.CostCenterName),
                         SqlLoader.OrDbNull(r.CcOwnerName), r.AccountingPeriod, r.FiscalYear, SqlLoader.OrDbNull(r.ContractNumber),
                         SqlLoader.OrDbNull(r.ServiceCode), SqlLoader.OrDbNull(r.AllocatedService), SqlLoader.OrDbNull(r.ServiceMappingStatus));
@@ -189,7 +189,7 @@ namespace EZTBM.Copilot.DataImport
 
                 // ---- 7. Budget (same resolution pattern) ----
                 Console.WriteLine("Reading and inserting Budget...");
-                var budgetRows = Readers.ReadBudget(wb);
+                var budgetRows = Readers.ReadBudget(wb.Worksheet("Budget"));
                 var budgetTable = SqlLoader.NewTable(
                     ("CompanyId", typeof(int)), ("FiscalYear", typeof(int)), ("AccountId", typeof(int?)),
                     ("AccountNumber", typeof(string)), ("AccountDescription", typeof(string)), ("ItemDescription", typeof(string)),

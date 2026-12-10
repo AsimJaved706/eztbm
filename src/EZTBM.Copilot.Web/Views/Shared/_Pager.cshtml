@@ -1,0 +1,108 @@
+@model EZTBM.Copilot.Web.Models.PagerViewModel
+@using System
+@using System.Collections.Generic
+@using Microsoft.AspNetCore.Routing
+@{
+    var totalPages = Model.PageSize > 0 ? (int)Math.Ceiling(Model.TotalCount / (double)Model.PageSize) : 0;
+    var page = Model.Page < 1 ? 1 : Model.Page;
+    var start = Model.TotalCount == 0 ? 0 : (page - 1) * Model.PageSize + 1;
+    var end = Math.Min(page * Model.PageSize, Model.TotalCount);
+
+    RouteValueDictionary ValuesFor(int p)
+    {
+        var rv = new RouteValueDictionary(Model.RouteValues) { ["page"] = p };
+        return rv;
+    }
+
+    // Windowed page numbers: first, last, and a small range around the current page, with
+    // ellipsis gaps so a 1,000-page result set doesn't render 1,000 links.
+    var windowed = new List<int?>();
+    if (totalPages > 0)
+    {
+        int lo = Math.Max(1, page - 2), hi = Math.Min(totalPages, page + 2);
+        if (lo > 1)
+        {
+            windowed.Add(1);
+            if (lo > 2)
+            {
+                windowed.Add(null);
+            }
+        }
+        for (int p = lo; p <= hi; p++)
+        {
+            windowed.Add(p);
+        }
+        if (hi < totalPages)
+        {
+            if (hi < totalPages - 1)
+            {
+                windowed.Add(null);
+            }
+            windowed.Add(totalPages);
+        }
+    }
+}
+
+<div class="pager">
+    <span class="pager-summary field-hint mb-0">
+        @if (Model.TotalCount == 0)
+        {
+            <text>No results.</text>
+        }
+        else
+        {
+            <text>Showing @start&ndash;@end of @Model.TotalCount.ToString("N0") results</text>
+        }
+    </span>
+
+    @if (totalPages > 1)
+    {
+        <nav class="pager-pages" aria-label="Pagination">
+            <a class="pager-link@(page <= 1 ? " is-disabled" : "")" asp-controller="@Model.Controller" asp-action="@Model.Action" asp-all-route-data="@ToRouteDict(ValuesFor(Math.Max(1, page - 1)))" aria-label="Previous page">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </a>
+
+            @foreach (var p in windowed)
+            {
+                if (p == null)
+                {
+                    <span class="pager-ellipsis">&hellip;</span>
+                }
+                else if (p == page)
+                {
+                    <span class="pager-link is-current">@p</span>
+                }
+                else
+                {
+                    <a class="pager-link" asp-controller="@Model.Controller" asp-action="@Model.Action" asp-all-route-data="@ToRouteDict(ValuesFor(p.Value))">@p</a>
+                }
+            }
+
+            <a class="pager-link@(page >= totalPages ? " is-disabled" : "")" asp-controller="@Model.Controller" asp-action="@Model.Action" asp-all-route-data="@ToRouteDict(ValuesFor(Math.Min(totalPages, page + 1)))" aria-label="Next page">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+            </a>
+        </nav>
+    }
+</div>
+
+@functions {
+    // asp-all-route-data needs IDictionary<string,string>; route values here are primitives
+    // (Guid?/DateTime?/int), so render each to its invariant string form, skipping nulls/empties.
+    Dictionary<string, string> ToRouteDict(RouteValueDictionary rv)
+    {
+        var result = new Dictionary<string, string>();
+        foreach (var kv in rv)
+        {
+            if (kv.Value == null)
+            {
+                continue;
+            }
+            var s = kv.Value is DateTime dt ? dt.ToString("yyyy-MM-dd") : kv.Value.ToString();
+            if (!string.IsNullOrEmpty(s))
+            {
+                result[kv.Key] = s;
+            }
+        }
+        return result;
+    }
+}

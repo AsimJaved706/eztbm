@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 using ClosedXML.Excel;
 
-namespace EZTBM.Copilot.DataImport
+namespace EZTBM.Copilot.ImportShared
 {
 
 // Readers for each of the 8 sheets we import.
@@ -15,6 +15,20 @@ namespace EZTBM.Copilot.DataImport
 // (robust to column reordering).
 public static class Readers
 {
+    // The 8 sheet names Readers/DataImportRepository know how to process. Any other
+    // sheet present in an uploaded workbook is ignored, not an error.
+    public static readonly string[] KnownSheetNames =
+    {
+        "Cost Centers", "Accounts", "Vendors", "Service Catalog",
+        "Business Units", "Users", "Actuals", "Budget",
+    };
+
+    public static bool TryGetSheet(this IXLWorkbook wb, string name, out IXLWorksheet worksheet)
+    {
+        worksheet = wb.Worksheets.FirstOrDefault(w => string.Equals(w.Name, name, StringComparison.OrdinalIgnoreCase));
+        return worksheet != null;
+    }
+
     private static Dictionary<string, int> HeaderMap(IXLWorksheet ws)
     {
         var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -46,9 +60,8 @@ public static class Readers
         return cell.TryGetValue(out int i) ? i : (int)cell.GetDouble();
     }
 
-    public static List<CostCenterRow> ReadCostCenters(IXLWorkbook wb)
+    public static List<CostCenterRow> ReadCostCenters(IXLWorksheet ws)
     {
-        var ws = wb.Worksheet("Cost Centers");
         var last = ws.LastRowUsed().RowNumber();
         var rows = new List<CostCenterRow>();
         for (int r = 2; r <= last; r++)
@@ -56,6 +69,7 @@ public static class Readers
             var customer = ws.Cell(r, 1).GetString().Trim();
             if (string.IsNullOrEmpty(customer)) continue;
             rows.Add(new CostCenterRow(
+                r,
                 customer,
                 ws.Cell(r, 2).GetString().Trim(),
                 ws.Cell(r, 3).GetString().Trim(),
@@ -64,9 +78,8 @@ public static class Readers
         return rows;
     }
 
-    public static List<AccountRow> ReadAccounts(IXLWorkbook wb)
+    public static List<AccountRow> ReadAccounts(IXLWorksheet ws)
     {
-        var ws = wb.Worksheet("Accounts");
         var last = ws.LastRowUsed().RowNumber();
         var rows = new List<AccountRow>();
         for (int r = 2; r <= last; r++)
@@ -74,6 +87,7 @@ public static class Readers
             var customer = ws.Cell(r, 1).GetString().Trim();
             if (string.IsNullOrEmpty(customer)) continue;
             rows.Add(new AccountRow(
+                r,
                 customer,
                 ws.Cell(r, 2).GetString().Trim(),
                 ws.Cell(r, 3).GetString().Trim(),
@@ -83,23 +97,21 @@ public static class Readers
         return rows;
     }
 
-    public static List<VendorRow> ReadVendors(IXLWorkbook wb)
+    public static List<VendorRow> ReadVendors(IXLWorksheet ws)
     {
-        var ws = wb.Worksheet("Vendors");
         var last = ws.LastRowUsed().RowNumber();
         var rows = new List<VendorRow>();
         for (int r = 2; r <= last; r++)
         {
             var vendorNumber = ws.Cell(r, 1).GetString().Trim();
             if (string.IsNullOrEmpty(vendorNumber)) continue;
-            rows.Add(new VendorRow(vendorNumber, ws.Cell(r, 2).GetString().Trim()));
+            rows.Add(new VendorRow(r, vendorNumber, ws.Cell(r, 2).GetString().Trim()));
         }
         return rows;
     }
 
-    public static List<ServiceCatalogRow> ReadServiceCatalog(IXLWorkbook wb)
+    public static List<ServiceCatalogRow> ReadServiceCatalog(IXLWorksheet ws)
     {
-        var ws = wb.Worksheet("Service Catalog");
         var map = HeaderMap(ws);
         var last = ws.LastRowUsed().RowNumber();
         var rows = new List<ServiceCatalogRow>();
@@ -108,6 +120,7 @@ public static class Readers
             var customer = S(ws, r, map, "Customer");
             if (customer is null) continue;
             rows.Add(new ServiceCatalogRow(
+                r,
                 customer,
                 S(ws, r, map, "Cost Center Number"),
                 S(ws, r, map, "Cost Center Name"),
@@ -124,9 +137,8 @@ public static class Readers
         return rows;
     }
 
-    public static List<BusinessUnitRow> ReadBusinessUnits(IXLWorkbook wb)
+    public static List<BusinessUnitRow> ReadBusinessUnits(IXLWorksheet ws)
     {
-        var ws = wb.Worksheet("Business Units");
         var map = HeaderMap(ws);
         var last = ws.LastRowUsed().RowNumber();
         var rows = new List<BusinessUnitRow>();
@@ -135,6 +147,7 @@ public static class Readers
             var customer = S(ws, r, map, "Customer");
             if (customer is null) continue;
             rows.Add(new BusinessUnitRow(
+                r,
                 customer,
                 S(ws, r, map, "BU Number") ?? "",
                 S(ws, r, map, "BU Name") ?? "",
@@ -143,9 +156,8 @@ public static class Readers
         return rows;
     }
 
-    public static List<UserRow> ReadUsers(IXLWorkbook wb)
+    public static List<UserRow> ReadUsers(IXLWorksheet ws)
     {
-        var ws = wb.Worksheet("Users");
         var map = HeaderMap(ws);
         var last = ws.LastRowUsed().RowNumber();
         var rows = new List<UserRow>();
@@ -153,14 +165,13 @@ public static class Readers
         {
             var customer = S(ws, r, map, "Customer");
             if (customer is null) continue;
-            rows.Add(new UserRow(customer, S(ws, r, map, "User") ?? "", S(ws, r, map, "Role") ?? ""));
+            rows.Add(new UserRow(r, customer, S(ws, r, map, "User") ?? "", S(ws, r, map, "Role") ?? ""));
         }
         return rows;
     }
 
-    public static List<ActualsRow> ReadActuals(IXLWorkbook wb)
+    public static List<ActualsRow> ReadActuals(IXLWorksheet ws)
     {
-        var ws = wb.Worksheet("Actuals");
         var map = HeaderMap(ws);
         var last = ws.LastRowUsed().RowNumber();
         var rows = new List<ActualsRow>(last - 1);
@@ -169,10 +180,11 @@ public static class Readers
             var customer = S(ws, r, map, "Customer");
             if (customer is null) continue;
             rows.Add(new ActualsRow(
+                r,
                 S(ws, r, map, "Account Number") ?? "",
                 S(ws, r, map, "Expense Description"),
                 S(ws, r, map, "Vendor Number"),
-                D(ws, r, map, "Amount (USD)") ?? 0m,
+                D(ws, r, map, "Amount (USD)"),
                 S(ws, r, map, "Vendor Name"),
                 S(ws, r, map, "Account Description"),
                 S(ws, r, map, "Spend Category"),
@@ -190,9 +202,8 @@ public static class Readers
         return rows;
     }
 
-    public static List<BudgetRow> ReadBudget(IXLWorkbook wb)
+    public static List<BudgetRow> ReadBudget(IXLWorksheet ws)
     {
-        var ws = wb.Worksheet("Budget");
         var map = HeaderMap(ws);
         var last = ws.LastRowUsed().RowNumber();
         var rows = new List<BudgetRow>(last - 1);
@@ -201,6 +212,7 @@ public static class Readers
             var customer = S(ws, r, map, "Customer Name");
             if (customer is null) continue;
             rows.Add(new BudgetRow(
+                r,
                 customer,
                 I(ws, r, map, "Fiscal Year"),
                 S(ws, r, map, "Account Number") ?? "",

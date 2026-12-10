@@ -157,7 +157,7 @@ public class ApiCallLogRepository
     /// an admin -- a non-admin asking for someone else's requestId/conversationId gets an empty
     /// result, not an error.
     /// </summary>
-    public async Task<IReadOnlyList<ApiCallLogRow>> GetScopedAsync(
+    public async Task<PagedResult<ApiCallLogRow>> GetScopedAsync(
         Guid? requestId, Guid? conversationId, int companyId, int? restrictUserId, int page,
         DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
     {
@@ -168,19 +168,31 @@ public class ApiCallLogRepository
         if (requestId.HasValue)
         {
             var rid = requestId.Value;
-            var rows = await conn.QueryAsync<ApiCallLogRow>(
+            var parameters = new { rid, companyId, restrictUserId, skip, take = PageSize };
+            using (var multi = await conn.QueryMultipleAsync(
                 @"SELECT acl.* FROM ApiCallLog acl
                   WHERE acl.RequestId = @rid
                     AND acl.RequestId IN (
                         SELECT DISTINCT RequestId FROM AiRequestLog
                         WHERE CompanyId = @companyId AND (@restrictUserId IS NULL OR UserId = @restrictUserId))
                   ORDER BY acl.OperationSequenceNo ASC
-                  OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
-                new { rid, companyId, restrictUserId, skip, take = PageSize });
-            return rows.ToList();
+                  OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY;
+
+                  SELECT COUNT(1) FROM ApiCallLog acl
+                  WHERE acl.RequestId = @rid
+                    AND acl.RequestId IN (
+                        SELECT DISTINCT RequestId FROM AiRequestLog
+                        WHERE CompanyId = @companyId AND (@restrictUserId IS NULL OR UserId = @restrictUserId));",
+                parameters))
+            {
+                var rows = (await multi.ReadAsync<ApiCallLogRow>()).ToList();
+                var totalCount = await multi.ReadSingleAsync<int>();
+                return new PagedResult<ApiCallLogRow>(rows, totalCount, Math.Max(page, 1), PageSize);
+            }
         }
 
-        var allRows = await conn.QueryAsync<ApiCallLogRow>(
+        var allParameters = new { conversationId, companyId, restrictUserId, fromDate, toDate, skip, take = PageSize };
+        using (var multi = await conn.QueryMultipleAsync(
             @"SELECT acl.* FROM ApiCallLog acl
               WHERE (@conversationId IS NULL OR acl.ConversationId = @conversationId)
                 AND acl.RequestId IN (
@@ -189,9 +201,21 @@ public class ApiCallLogRepository
                 AND (@fromDate IS NULL OR acl.CreatedAtUtc >= @fromDate)
                 AND (@toDate IS NULL OR acl.CreatedAtUtc < @toDate)
               ORDER BY acl.ApiCallLogId DESC
-              OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
-            new { conversationId, companyId, restrictUserId, fromDate, toDate, skip, take = PageSize });
-        return allRows.ToList();
+              OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY;
+
+              SELECT COUNT(1) FROM ApiCallLog acl
+              WHERE (@conversationId IS NULL OR acl.ConversationId = @conversationId)
+                AND acl.RequestId IN (
+                    SELECT DISTINCT RequestId FROM AiRequestLog
+                    WHERE CompanyId = @companyId AND (@restrictUserId IS NULL OR UserId = @restrictUserId))
+                AND (@fromDate IS NULL OR acl.CreatedAtUtc >= @fromDate)
+                AND (@toDate IS NULL OR acl.CreatedAtUtc < @toDate);",
+            allParameters))
+        {
+            var allRows = (await multi.ReadAsync<ApiCallLogRow>()).ToList();
+            var totalCount = await multi.ReadSingleAsync<int>();
+            return new PagedResult<ApiCallLogRow>(allRows, totalCount, Math.Max(page, 1), PageSize);
+        }
             }
 }
 

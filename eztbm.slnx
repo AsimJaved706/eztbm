@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/EZTBM.Copilot.AiService/EZTBM.Copilot.AiService.csproj" />
     <Project Path="src/EZTBM.Copilot.DataImport/EZTBM.Copilot.DataImport.csproj" />
+    <Project Path="src/EZTBM.Copilot.ImportShared/EZTBM.Copilot.ImportShared.csproj" />
     <Project Path="src/EZTBM.Copilot.Web/EZTBM.Copilot.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">

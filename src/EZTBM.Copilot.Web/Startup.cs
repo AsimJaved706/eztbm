@@ -1,5 +1,8 @@
 using System;
+using System.IO;
+using System.Runtime.InteropServices;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +22,19 @@ namespace EZTBM.Copilot.Web
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddMvc();
+
+            // Explicit SetApplicationName + PersistKeysToFileSystem (not left to ASP.NET Core's
+            // auto-detection) -- this app's antiforgery tokens and session cookies both depend on
+            // Data Protection, and letting the key repository/application discriminator be
+            // auto-detected is the documented cause of "antiforgery token could not be decrypted"
+            // failures in minimal Linux Docker images (the auto-derived discriminator is based on
+            // IHostingEnvironment.ContentRootPath, and detection can silently fall back to a
+            // non-persisted provider). The Linux path matches the bind-mounted volume in the live
+            // deployment (docker run -v /opt/eztbm/web-keys:/root/.aspnet/DataProtection-Keys, see
+            // README Part 3); local Windows dev keeps ASP.NET Core's default behavior.
+            var dataProtection = services.AddDataProtection().SetApplicationName("EZTBM.Copilot.Web");
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+                dataProtection.PersistKeysToFileSystem(new DirectoryInfo("/root/.aspnet/DataProtection-Keys"));
 
             // Server-side session holds UserId (brief 4.1 / plan section 5). No DB/AI packages in
             // this project at all.

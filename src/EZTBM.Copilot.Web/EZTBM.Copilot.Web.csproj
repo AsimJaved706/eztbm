@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <None Include="Content\API_DOCUMENTATION.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Content\Sample Import Template.xlsx" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

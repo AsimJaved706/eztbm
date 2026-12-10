@@ -110,7 +110,7 @@ public class LocalDbFixture : IAsyncLifetime
         {
             await conn.OpenAsync();
 
-            foreach (var file in new[] { "001_schema_business.sql", "002_schema_scope_junctions.sql", "003_schema_app.sql", "004_users_admin.sql", "005_app_settings.sql", "006_api_call_log.sql", "007_actuals_owner_user.sql", "008_budget_owner_user.sql" })
+            foreach (var file in new[] { "001_schema_business.sql", "002_schema_scope_junctions.sql", "003_schema_app.sql", "004_users_admin.sql", "005_app_settings.sql", "006_api_call_log.sql", "007_actuals_owner_user.sql", "008_budget_owner_user.sql", "009_widen_userrole_column.sql" })
             {
                 var sql = await File.ReadAllTextAsync(Path.Combine(dbDir, file));
                 await conn.ExecuteAsync(sql);

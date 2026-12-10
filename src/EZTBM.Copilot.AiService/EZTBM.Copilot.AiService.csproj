@@ -15,10 +15,15 @@
     <PackageReference Include="Dapper" Version="1.50.5" />
     <PackageReference Include="System.Data.SqlClient" Version="4.5.1" />
     <PackageReference Include="Newtonsoft.Json" Version="11.0.2" />
+    <PackageReference Include="ClosedXML" Version="0.95.4" />
   </ItemGroup>
 
   <ItemGroup>
     <None Include="Config\SystemPrompt.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EZTBM.Copilot.ImportShared\EZTBM.Copilot.ImportShared.csproj" />
   </ItemGroup>
 
 </Project>

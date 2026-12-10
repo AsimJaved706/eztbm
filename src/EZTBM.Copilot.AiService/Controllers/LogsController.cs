@@ -56,11 +56,11 @@ public class LogsController : ControllerBase
             var scope = await _scopeLoader.LoadAsync(requestingUserId);
             int? restrictUserId = scope.IsAdmin ? (int?)null : scope.UserId;
 
-            var rows = requestId.HasValue
+            var result = requestId.HasValue
                 ? await _logs.GetByRequestIdAsync(requestId.Value, scope.CompanyId, restrictUserId, page, ct)
                 : await _logs.GetByConversationOrAllAsync(conversationId, scope.CompanyId, restrictUserId, page, fromDate, toDate, ct);
 
-            return Ok(rows);
+            return Ok(result);
         }
         catch (InvalidOperationException ex) when (ex.Message.Contains("not found"))
         {

@@ -68,6 +68,9 @@
   --transition-base: 200ms ease;
 
   --topbar-height: 60px;
+  --sidebar-width: 248px;
+  --main-pad-y: 1.75rem;
+  --main-pad-bottom: 3rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -118,19 +121,14 @@ a:hover {
 
 /* ---- app shell ------------------------------------------------------ */
 
-.app-topbar {
+/* Slim guest-only top bar (login page, no sidebar yet since there's no session identity). */
+.app-topbar--guest {
   height: var(--topbar-height);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
   padding: 0 1.5rem;
   background: var(--color-navy-900);
-  color: var(--color-slate-200);
   box-shadow: var(--shadow-sm);
-  position: sticky;
-  top: 0;
-  z-index: 30;
 }
 
 .app-brand {
@@ -160,49 +158,131 @@ a:hover {
   flex-shrink: 0;
 }
 
-.app-topbar-right {
+/* Authenticated shell: fixed-width left sidebar + scrollable content column. */
+.app-shell {
   display: flex;
-  align-items: center;
-  gap: 1.25rem;
+  min-height: 100vh;
+  align-items: stretch;
 }
 
-.app-nav {
+.app-sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-navy-900);
+  color: var(--color-slate-300);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 1.25rem 1rem;
+  box-shadow: var(--shadow-sm);
+  z-index: 30;
+}
+.app-sidebar .app-brand {
+  padding: 0 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.app-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+}
+
+.app-sidebar-link {
   display: flex;
   align-items: center;
-  gap: 1.1rem;
-  font-size: 0.875rem;
-}
-.app-nav a {
+  gap: 0.65rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: var(--radius-sm);
   color: var(--color-slate-300);
+  font-size: 0.875rem;
+  font-weight: 500;
   cursor: pointer;
-  transition: color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
-.app-nav a:hover {
+.app-sidebar-link svg { flex-shrink: 0; opacity: 0.85; }
+.app-sidebar-link:hover {
+  background: var(--color-navy-800);
   color: var(--color-white);
   text-decoration: none;
 }
-.app-nav .app-nav-divider {
-  width: 1px;
-  height: 16px;
-  background: var(--color-navy-700);
+.app-sidebar-link.is-active {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+.app-sidebar-link.is-active svg { opacity: 1; }
+
+.app-sidebar-section-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-slate-500);
+  padding: 0.9rem 0.6rem 0.3rem;
+}
+
+.app-sidebar-footer {
+  border-top: 1px solid var(--color-navy-700);
+  padding-top: 0.9rem;
+  margin-top: 0.75rem;
 }
 
 .app-identity {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  font-size: 0.82rem;
   color: var(--color-slate-300);
+  padding: 0 0.6rem;
+  margin-bottom: 0.6rem;
 }
 .app-identity strong {
   color: var(--color-white);
   font-weight: 600;
 }
 
+/* Each role renders as its own small chip (instead of one long comma-joined pill) so a user with
+   every role (Business Unit Owner, CIO, Cost Center Owner, Service Owner, TBM Admin) wraps inside
+   the fixed-width sidebar instead of overflowing it. */
+.app-identity-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.app-identity-roles .badge-pill { white-space: normal; }
+
+.app-sidebar-logout {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-slate-300);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+.app-sidebar-logout:hover {
+  background: var(--color-navy-800);
+  color: var(--color-white);
+  text-decoration: none;
+}
+
+.app-content {
+  flex: 1;
+  min-width: 0;
+}
+
 .app-main {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 1.75rem 1.5rem 3rem;
+  padding: var(--main-pad-y) 1.5rem var(--main-pad-bottom);
 }
 
 .app-main--narrow {
@@ -424,7 +504,7 @@ select.field-control {
   display: grid;
   grid-template-columns: 280px 1fr;
   gap: 1.25rem;
-  height: calc(100vh - var(--topbar-height) - 7.5rem);
+  height: calc(100vh - var(--main-pad-y) - var(--main-pad-bottom));
   min-height: 480px;
 }
 
@@ -730,58 +810,98 @@ select.field-control {
   max-width: 320px;
 }
 
+/* Long free-text columns (AdditionalInstructionsSource, AuthType, EndpointUrl, payload/error
+   <details> cells) opt out of the default nowrap so their text wraps inside the cell instead of
+   overflowing, uncontained, across neighboring cells. */
+.log-table tbody td.col-wrap {
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
 .log-table tbody tr:hover { background: var(--color-primary-50); }
 .log-table tbody tr:nth-child(even) { background: var(--color-slate-50); }
 .log-table tbody tr:nth-child(even):hover { background: var(--color-primary-50); }
 
 .log-table .mono { font-family: var(--font-mono); font-size: 0.74rem; color: var(--color-slate-600); }
 
-.log-table details { max-width: 280px; }
-.log-table summary {
+/* "View payload" buttons (Log/ApiLog) -- open the full text in the shared #payloadModal instead
+   of expanding inline, so a multi-KB JSON blob never distorts the table's row height. */
+.payload-view-btn {
+  display: block;
+  max-width: 280px;
+  background: none;
+  border: none;
+  padding: 0;
   cursor: pointer;
   color: var(--color-primary-dark);
   font-size: 0.78rem;
-  outline: none;
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  display: block;
-  max-width: 280px;
 }
-.log-table summary:hover { text-decoration: underline; }
-.log-table details pre {
+.payload-view-btn:hover { text-decoration: underline; }
+
+.payload-modal-pre {
   white-space: pre-wrap;
   word-break: break-word;
   background: var(--color-navy-900);
   color: var(--color-slate-100);
-  padding: 0.65rem 0.75rem;
+  padding: 0.75rem 1rem;
   border-radius: var(--radius-sm);
-  font-size: 0.74rem;
-  width: 420px;
-  max-height: 280px;
-  overflow: auto;
-  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  margin: 0;
 }
 
-.log-pagination {
+/* Shared numbered pager (Views/Shared/_Pager.cshtml) -- Log, API Log. */
+.pager {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   padding: 0.9rem 1.25rem;
   border-top: 1px solid var(--color-border);
   font-size: 0.82rem;
 }
-.log-pagination a {
+
+.pager-pages {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.pager-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  font-weight: 600;
-  padding: 0.4rem 0.75rem;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 0.5rem;
   border-radius: var(--radius-sm);
-  transition: background-color var(--transition-fast);
+  font-weight: 600;
+  color: var(--color-navy-800);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
-.log-pagination a:hover { background: var(--color-slate-100); text-decoration: none; }
-.log-pagination .log-pagination-spacer { visibility: hidden; }
+.pager-link:hover { background: var(--color-slate-100); text-decoration: none; }
+.pager-link.is-current {
+  background: var(--color-primary);
+  color: var(--color-white);
+  cursor: default;
+}
+.pager-link.is-disabled {
+  color: var(--color-text-faint);
+  pointer-events: none;
+}
+.pager-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  color: var(--color-text-faint);
+}
 
 /* status / step / auth badges reuse badge-pill above with specific mappings applied inline via helper classes */
 
@@ -891,6 +1011,85 @@ select.field-control {
   color: var(--color-info-text);
 }
 .settings-scope-note svg { flex-shrink: 0; margin-top: 1px; }
+
+/* ==========================================================================
+   Import Data admin page
+   ========================================================================== */
+
+.import-card {
+  max-width: 560px;
+  padding: 1.75rem 2rem 2rem;
+}
+
+.import-dropzone {
+  position: relative;
+  border: 2px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-slate-50);
+  padding: 2.25rem 1.5rem;
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  cursor: pointer;
+}
+.import-dropzone:hover,
+.import-dropzone--active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-50);
+}
+.import-dropzone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.import-dropzone-icon {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-light);
+  color: var(--color-primary-darker);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.import-dropzone-title { font-weight: 600; color: var(--color-navy-800); margin-bottom: 0.2rem; }
+.import-dropzone-browse { color: var(--color-primary); font-weight: 600; }
+.import-dropzone-hint { font-size: 0.8rem; color: var(--color-text-faint); margin-top: 0.3rem; }
+
+.import-dropzone-filename {
+  position: relative;
+  z-index: 1;
+  margin-top: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem 0.4rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-white);
+  border: 1px solid var(--color-border-strong);
+  font-size: 0.85rem;
+  color: var(--color-navy-800);
+}
+.import-dropzone-filename svg { flex-shrink: 0; color: var(--color-success); }
+.import-dropzone-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: var(--color-text-faint);
+  background: transparent;
+  pointer-events: auto;
+}
+.import-dropzone-remove:hover { background: var(--color-slate-100); color: var(--color-danger); }
+
+.import-summary-card { overflow: hidden; }
 
 /* ==========================================================================
    Usage dashboard page
