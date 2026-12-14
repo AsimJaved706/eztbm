@@ -71,7 +71,7 @@
     {
         <div class="alert-eztbm mb-2" style="background:var(--color-success-bg);color:var(--color-success-text);">Import succeeded.</div>
         <div class="card-eztbm import-summary-card">
-            <table class="users-table">
+            <table class="table table-striped table-bordered table-hover align-middle users-table">
                 <thead><tr><th>Table</th><th>Inserted</th><th>Updated</th></tr></thead>
                 <tbody>
                 @foreach (var kv in result.Tables)
@@ -92,7 +92,7 @@
             Import rejected &mdash; nothing was written. Fix the rows below and re-upload.
         </div>
         <div class="card-eztbm import-summary-card">
-            <table class="users-table">
+            <table class="table table-striped table-bordered table-hover align-middle users-table">
                 <thead><tr><th>Sheet</th><th>Row</th><th>Problem</th></tr></thead>
                 <tbody>
                 @foreach (var err in result.Errors)
