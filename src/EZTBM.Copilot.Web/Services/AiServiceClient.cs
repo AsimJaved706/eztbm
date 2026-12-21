@@ -143,6 +143,19 @@ public class AiServiceClient
         return result ?? new List<AiRequestLogRowDto>();
     }
 
+    public async Task<IReadOnlyList<ActualsExportRowDto>> GetActualsExportAsync(
+        int requestingUserId, int fiscalYear, string costCenter = null,
+        decimal? minAmount = null, string nameContains = null, CancellationToken ct = default(CancellationToken))
+    {
+        var query = $"api/actuals/export?requestingUserId={requestingUserId}&fiscalYear={fiscalYear}";
+        if (!string.IsNullOrWhiteSpace(costCenter)) query += $"&costCenter={Uri.EscapeDataString(costCenter)}";
+        if (minAmount.HasValue) query += $"&minAmount={minAmount.Value}";
+        if (!string.IsNullOrWhiteSpace(nameContains)) query += $"&nameContains={Uri.EscapeDataString(nameContains)}";
+
+        var result = await GetJsonAsync<List<ActualsExportRowDto>>(query, ct);
+        return result ?? new List<ActualsExportRowDto>();
+    }
+
     private static string DateRangeQuery(DateTime? fromDate, DateTime? toDate)
     {
         var q = "";

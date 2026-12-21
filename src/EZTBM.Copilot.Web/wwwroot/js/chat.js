@@ -61,6 +61,7 @@
                 tableHtml += "</tr></thead><tbody>";
 
                 var j = i + 2;
+                var dataRowCount = 0;
                 while (j < lines.length && lines[j].indexOf("|") !== -1 && lines[j].trim() !== "") {
                     var rowCells = splitRow(lines[j]);
                     tableHtml += "<tr>";
@@ -69,9 +70,16 @@
                     });
                     tableHtml += "</tr>";
                     j++;
+                    dataRowCount++;
                 }
                 tableHtml += "</tbody></table>";
                 tableHtml += "<button type=\"button\" class=\"chat-table-export\" data-table-id=\"" + tableId + "\">Export to Excel</button>";
+                // This table is just the chat's top-N summary (every tool caps its own result) --
+                // once there's more than a handful of rows, make it obvious there may be more
+                // underlying data than what's shown, and point at the real bulk-export page for it.
+                if (dataRowCount > 4) {
+                    tableHtml += "<a href=\"/ActualsExport\" class=\"chat-table-export\" style=\"text-decoration:none;\">Need the full data? Export here &rarr;</a>";
+                }
                 tableHtml += "</div>";
                 html += tableHtml;
                 i = j;

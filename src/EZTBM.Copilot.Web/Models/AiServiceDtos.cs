@@ -299,4 +299,24 @@ public class ImportResultDto
     public Dictionary<string, ImportTableResultDto> Tables { get; set; } = new Dictionary<string, ImportTableResultDto>();
     public List<ImportErrorDto> Errors { get; set; } = new List<ImportErrorDto>();
 }
+
+/// <summary>Mirrors AiService's ActualsExportController row shape (api/actuals/export) -- raw,
+/// unaggregated Actuals rows for the bulk-export page, not the chat's capped summaries.</summary>
+public class ActualsExportRowDto
+{
+    public string CostCenterNumber { get; set; }
+    public string CostCenterName { get; set; }
+    public string VendorNumber { get; set; }
+    public string VendorName { get; set; }
+    public string AccountNumber { get; set; }
+    public string AccountDescription { get; set; }
+    public string ExpenseDescription { get; set; }
+    public string SpendCategory { get; set; }
+    public string AccountingPeriod { get; set; }
+    public int FiscalYear { get; set; }
+    public decimal AmountUsd { get; set; }
+    public string ContractNumber { get; set; }
+    public string ServiceCode { get; set; }
+    public string AllocatedService { get; set; }
+}
 }

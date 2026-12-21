@@ -1,0 +1,36 @@
+@{
+    ViewData["Title"] = "Export Actuals Data";
+    ViewData["MainClass"] = "app-main--full";
+}
+
+<div class="mb-3">
+    <h1 class="h4 mb-0">Export Actuals Data</h1>
+    <p class="field-hint mb-0">Download the full, row-level Actuals data behind a cost center/fiscal year as CSV &mdash; not the top-5/top-10 summaries the chat shows. Up to 50,000 rows per export; narrow the filters below if you have more than that.</p>
+</div>
+
+<div class="card-eztbm" style="max-width:640px;">
+    <form method="get" asp-action="Export" class="d-flex flex-column gap-3">
+        <div>
+            <label for="fiscalYear" class="field-label">Fiscal Year <span class="text-danger">*</span></label>
+            <input type="number" id="fiscalYear" name="fiscalYear" class="field-control" required placeholder="e.g. 2025" />
+        </div>
+        <div>
+            <label for="costCenter" class="field-label">Cost Center</label>
+            <input type="text" id="costCenter" name="costCenter" class="field-control" placeholder="Number or name &mdash; leave blank for your full scope" />
+        </div>
+        <div>
+            <label for="minAmount" class="field-label">Minimum Amount</label>
+            <input type="number" id="minAmount" name="minAmount" class="field-control" step="0.01" placeholder="Only rows at or above this amount" />
+        </div>
+        <div>
+            <label for="nameContains" class="field-label">Vendor/Account Contains</label>
+            <input type="text" id="nameContains" name="nameContains" class="field-control" placeholder="Optional text filter" />
+        </div>
+        <button type="submit" class="btn-eztbm btn-eztbm--primary" style="align-self:flex-start;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" />
+            </svg>
+            Export CSV
+        </button>
+    </form>
+</div>
