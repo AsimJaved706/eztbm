@@ -211,6 +211,9 @@ public class ChatOrchestrator
     {
         // --- Step 7: Post-process ---
         var warning = AnswerValidator.Validate(answer, toolResultJsons);
+        var formatWarning = AnswerValidator.ValidateFormat(answer);
+        if (formatWarning != null)
+            warning = warning == null ? formatWarning : $"{warning}; {formatWarning}";
 
         await _messages.InsertAsync(conversationId, requestId, "user", userQuery, ct);
         await _messages.InsertAsync(conversationId, requestId, "assistant", answer, ct);
@@ -343,6 +346,16 @@ public class ChatOrchestrator
             return new LlmToolResultPart(call.ToolUseId, "{\"status\":\"error\",\"message\":\"missing_arguments\"}", true);
         }
 
+        var invalidArgs = GetInvalidArgs(tool.JsonSchema, call.Arguments);
+        if (invalidArgs.Count > 0)
+        {
+            await LogAsync(requestId, conversationId, stepCounter.Next(), "Validation", scope, userQuery,
+                input: Truncate(call.Arguments.ToString(), 2000),
+                output: $"Invalid argument(s): {string.Join("; ", invalidArgs)}",
+                toolName: call.ToolName, status: "Failed");
+            return new LlmToolResultPart(call.ToolUseId, "{\"status\":\"error\",\"message\":\"invalid_arguments\"}", true);
+        }
+
         await LogAsync(requestId, conversationId, stepCounter.Next(), "Validation", scope, userQuery,
             input: Truncate(call.Arguments.ToString(), 2000), output: "ok", toolName: call.ToolName);
 
@@ -397,6 +410,55 @@ public class ChatOrchestrator
 
         return missing;
     }
+
+    /// <summary>
+    /// Checks each supplied argument against its schema's declared type, enum and maximum
+    /// (the only JSON-schema keywords this app's tool schemas actually use), plus
+    /// additionalProperties:false. Deliberately lenient on numeric-string coercion (e.g.
+    /// fiscal_year: "2026") to match JsonArgs.GetOptionalInt's existing tolerance -- this
+    /// catches genuinely wrong shapes (fiscal_year: true, group_by: "quarter"), not variations
+    /// already handled downstream.
+    /// </summary>
+    private static List<string> GetInvalidArgs(JObject schema, JObject args)
+    {
+        var errors = new List<string>();
+        if (schema == null || args == null) return errors;
+
+        var properties = schema["properties"] as JObject ?? new JObject();
+        var additionalPropertiesAllowed = schema["additionalProperties"]?.Value<bool>() ?? true;
+
+        foreach (var prop in args.Properties())
+        {
+            if (!properties.TryGetValue(prop.Name, out var propSchemaTok) || !(propSchemaTok is JObject propSchema))
+            {
+                if (!additionalPropertiesAllowed)
+                    errors.Add($"'{prop.Name}' is not a recognized argument");
+                continue;
+            }
+
+            var value = prop.Value;
+            var declaredType = propSchema.Value<string>("type");
+
+            if (declaredType == "integer" && !IsIntegerLike(value))
+                errors.Add($"'{prop.Name}' must be a whole number");
+            else if (declaredType == "string" && value.Type != JTokenType.String)
+                errors.Add($"'{prop.Name}' must be text");
+
+            if (propSchema["enum"] is JArray allowed && value.Type == JTokenType.String
+                && !allowed.Any(a => string.Equals(a.Value<string>(), value.Value<string>(), StringComparison.Ordinal)))
+                errors.Add($"'{prop.Name}' must be one of: {string.Join(", ", allowed.Select(a => a.Value<string>()))}");
+
+            if (propSchema["maximum"] != null && IsIntegerLike(value)
+                && value.Value<long>() > propSchema.Value<long>("maximum"))
+                errors.Add($"'{prop.Name}' exceeds the maximum of {propSchema.Value<long>("maximum")}");
+        }
+
+        return errors;
+    }
+
+    private static bool IsIntegerLike(JToken value) =>
+        value.Type == JTokenType.Integer
+        || (value.Type == JTokenType.String && long.TryParse(value.Value<string>(), out _));
 
     private async Task LogAsync(
         Guid requestId, Guid? conversationId, int stepNo, string stepName, UserScope scope, string userQuery,

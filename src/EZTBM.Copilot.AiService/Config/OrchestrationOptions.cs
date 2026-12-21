@@ -37,6 +37,10 @@ public class OrchestrationOptions
 
     public int MaxOutputTokens { get; set; } = 1000;
 
+    /// <summary>Hard cap on an incoming user message's length (characters). Guards against
+    /// pasted-in bulk text/JSON blobs driving up input tokens and cost on a single call.</summary>
+    public int MaxMessageLength { get; set; } = 4000;
+
     public double Temperature { get; set; } = 0.2;
 
     public bool UsePromptCaching { get; set; } = true;

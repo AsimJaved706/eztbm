@@ -89,6 +89,28 @@ public static class AnswerValidator
         return $"Answer contains numbers not found in any tool result for this request: {string.Join(", ", unmatched)}";
     }
 
+    // A raw tool payload always has this status field; seeing it verbatim in the final answer
+    // means the model echoed JSON instead of composing prose -- exactly the "unexpected response
+    // format" failure mode rule 7 (never mention tools/JSON) is meant to prevent.
+    private static readonly Regex RawToolPayloadShape =
+        new Regex(@"""status""\s*:\s*""(ok|error|not_authorized)""", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Non-blocking (same as <see cref="Validate"/>): flags an answer that is empty/whitespace,
+    /// or that leaks a raw tool-result JSON shape verbatim instead of natural-language prose.
+    /// Both are "unexpected response format" failures distinct from the numeric-grounding check.
+    /// </summary>
+    public static string ValidateFormat(string answer)
+    {
+        if (string.IsNullOrWhiteSpace(answer))
+            return "Answer was empty.";
+
+        if (RawToolPayloadShape.IsMatch(answer))
+            return "Answer appears to contain raw tool-result JSON instead of natural-language text.";
+
+        return null;
+    }
+
     private static bool IsWithinTolerance(decimal value, decimal haystackValue)
     {
         var diff = Math.Abs(value - haystackValue);

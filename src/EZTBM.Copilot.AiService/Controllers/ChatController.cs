@@ -15,8 +15,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
+using EZTBM.Copilot.AiService.Config;
 using EZTBM.Copilot.AiService.Orchestration;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace EZTBM.Copilot.AiService.Controllers
 {
@@ -25,10 +27,12 @@ namespace EZTBM.Copilot.AiService.Controllers
 public class ChatController : ControllerBase
 {
     private readonly ChatOrchestrator _orchestrator;
+    private readonly OrchestrationOptions _options;
 
-    public ChatController(ChatOrchestrator orchestrator)
+    public ChatController(ChatOrchestrator orchestrator, IOptions<OrchestrationOptions> options)
     {
         _orchestrator = orchestrator;
+        _options = options.Value;
     }
 
     /// <summary>POST /api/chat — brief 4.4. Body: { userId, conversationId?, message }.</summary>
@@ -37,6 +41,9 @@ public class ChatController : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(request.Message))
             return BadRequest("message is required.");
+
+        if (request.Message.Length > _options.MaxMessageLength)
+            return BadRequest($"message exceeds the maximum length of {_options.MaxMessageLength} characters.");
 
         try
         {

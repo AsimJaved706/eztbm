@@ -37,5 +37,14 @@ public static class JsonArgs
 
     public static int GetOptionalIntOrDefault(this JObject args, string name, int fallback) =>
         GetOptionalInt(args, name) ?? fallback;
+
+    public static decimal? GetOptionalDecimal(this JObject args, string name)
+    {
+        if (args == null) return null;
+        if (!args.TryGetValue(name, out var prop)) return null;
+        if (prop.Type == JTokenType.Integer || prop.Type == JTokenType.Float) return prop.Value<decimal>();
+        if (prop.Type == JTokenType.String && decimal.TryParse(prop.Value<string>(), out var s)) return s;
+        return null;
+    }
 }
 }

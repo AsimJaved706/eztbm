@@ -72,6 +72,9 @@ public class GetActualsSummaryTool : ITool
             $"SELECT SUM(AmountUsd) FROM Actuals WHERE {where}", p) ?? 0m;
         var total = MoneyMath.RoundMoney(totalRaw);
 
+        var recordCount = await conn.ExecuteScalarAsync<int>(
+            $"SELECT COUNT(*) FROM Actuals WHERE {where}", p);
+
         var vendorRows = (await conn.QueryAsync<(string Vendor, decimal Amount)>(
             $@"SELECT TOP 5 ISNULL(VendorName, 'Unknown') AS Vendor, SUM(AmountUsd) AS Amount
                FROM Actuals WHERE {where}
@@ -94,6 +97,7 @@ public class GetActualsSummaryTool : ITool
             status = "ok",
             fiscal_year = fiscalYear,
             total,
+            record_count = recordCount,
             top_vendors = vendorRows.Select(v => ShareRow(v.Vendor, v.Amount, "vendor")),
             top_accounts = accountRows.Select(a => ShareRow(a.Account, a.Amount, "account"))
         };

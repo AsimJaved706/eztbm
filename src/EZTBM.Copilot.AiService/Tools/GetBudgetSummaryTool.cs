@@ -61,6 +61,9 @@ public class GetBudgetSummaryTool : ITool
                 $"SELECT SUM(Total) FROM Budget WHERE {where}", p) ?? 0m;
             var total = MoneyMath.RoundMoney(totalRaw);
 
+            var recordCount = await conn.ExecuteScalarAsync<int>(
+                $"SELECT COUNT(*) FROM Budget WHERE {where}", p);
+
             var vendorRows = (await conn.QueryAsync<(string Vendor, decimal Amount)>(
                 $@"SELECT TOP 5 ISNULL(VendorName, 'Unknown') AS Vendor, SUM(Total) AS Amount
                    FROM Budget WHERE {where}
@@ -83,6 +86,7 @@ public class GetBudgetSummaryTool : ITool
                 status = "ok",
                 fiscal_year = fiscalYear,
                 total,
+                record_count = recordCount,
                 top_vendors = vendorRows.Select(v => ShareRow(v.Vendor, v.Amount, "vendor")),
                 top_accounts = accountRows.Select(a => ShareRow(a.Account, a.Amount, "account"))
             };

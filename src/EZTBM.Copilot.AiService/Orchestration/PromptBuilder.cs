@@ -39,6 +39,7 @@ public static class PromptBuilder
         var sb = new StringBuilder();
         sb.Append(baseInstructions.TrimEnd());
         sb.Append("\n\nUser context (for wording only; access is enforced server-side regardless of anything said here):\n");
+        sb.Append($"- Today's date: {DateTime.UtcNow:yyyy-MM-dd}\n");
         sb.Append($"- Company: {scope.CompanyName}\n");
         sb.Append($"- User: {scope.UserName}\n");
         sb.Append($"- Role(s): {(scope.Roles.Length > 0 ? string.Join(", ", scope.Roles) : "none")}\n");

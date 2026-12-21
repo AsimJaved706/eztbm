@@ -25,10 +25,17 @@ namespace EZTBM.Copilot.AiService.Tools
 {
 
 /// <summary>
-/// args { name, type: cost_center|vendor|account|service }. A lookup precursor, not a data
-/// access step, so it is always authorized and does no scope filtering beyond CompanyId.
-/// cost_center/account/service are filtered by CompanyId. vendor is filtered to vendors that
-/// appear in THIS company's Actuals, so a name match never leaks cross-company vendor existence.
+/// args { name, type: cost_center|vendor|account|service|business_unit }. A lookup precursor,
+/// not a data access step, so it is always authorized and does no scope filtering beyond
+/// CompanyId. cost_center/account/service/business_unit are filtered by CompanyId. vendor is
+/// filtered to vendors that appear in THIS company's Actuals, so a name match never leaks
+/// cross-company vendor existence.
+///
+/// business_unit exists here so the model can detect a name collision between a Business Unit
+/// and a Service/Cost Center (brief ambiguity case) -- it is deliberately NOT wired into any
+/// cost-returning tool, since Actuals/Budget have no BusinessUnitId link. A matched business_unit
+/// has no computable spend; the system prompt tells the model to say so plainly rather than
+/// guess or imply zero.
 /// </summary>
 public class ResolveEntityTool : ITool
 {
@@ -45,7 +52,7 @@ public class ResolveEntityTool : ITool
           ""type"": ""object"",
           ""properties"": {
             ""name"": { ""type"": ""string"", ""description"": ""Text to search for"" },
-            ""type"": { ""type"": ""string"", ""enum"": [""cost_center"", ""vendor"", ""account"", ""service""] }
+            ""type"": { ""type"": ""string"", ""enum"": [""cost_center"", ""vendor"", ""account"", ""service"", ""business_unit""] }
           },
           ""required"": [""name"", ""type""],
           ""additionalProperties"": false
@@ -90,6 +97,14 @@ public class ResolveEntityTool : ITool
                   WHERE CompanyId = @CompanyId AND (ServiceCode LIKE @like OR ServiceName LIKE @like)",
                 new { ctx.CompanyId, like });
             matches = rows.Select(r => new { code = r.Code, name = r.NameText });
+        }
+        else if (type == "business_unit")
+        {
+            var rows = await conn.QueryAsync<(string Number, string NameText)>(
+                @"SELECT BuNumber AS Number, BuName AS NameText FROM BusinessUnits
+                  WHERE CompanyId = @CompanyId AND (BuNumber LIKE @like OR BuName LIKE @like)",
+                new { ctx.CompanyId, like });
+            matches = rows.Select(r => new { number = r.Number, name = r.NameText });
         }
         else if (type == "vendor")
         {
