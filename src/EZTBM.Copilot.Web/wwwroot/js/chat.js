@@ -215,6 +215,15 @@
         });
     }
 
+    // Keeps the open conversation in the URL (like chatgpt.com/c/<id>) so a browser refresh
+    // reopens the same conversation instead of landing back on the blank "new chat" state --
+    // pushState only, never a navigation, so this never interrupts an in-flight send().
+    function setUrlConversationId(conversationId) {
+        var url = conversationId ? "/Chat?conversationId=" + encodeURIComponent(conversationId) : "/Chat";
+        if (window.location.pathname + window.location.search !== url)
+            window.history.pushState({ conversationId: conversationId || null }, "", url);
+    }
+
     function loadConversation(conversationId) {
         clearMessages();
         conversationIdField.value = conversationId;
@@ -235,7 +244,9 @@
     document.querySelectorAll(".conversation-link").forEach(function (link) {
         link.addEventListener("click", function (e) {
             e.preventDefault();
-            loadConversation(link.getAttribute("data-id"));
+            var id = link.getAttribute("data-id");
+            setUrlConversationId(id);
+            loadConversation(id);
         });
     });
 
@@ -243,9 +254,29 @@
         e.preventDefault();
         conversationIdField.value = "";
         setActiveConversation(null);
+        setUrlConversationId(null);
         clearMessages();
         input.focus();
     });
+
+    // Back/forward navigation between conversations without a full page reload.
+    window.addEventListener("popstate", function (e) {
+        var id = e.state && e.state.conversationId;
+        if (id) {
+            loadConversation(id);
+        } else {
+            conversationIdField.value = "";
+            setActiveConversation(null);
+            clearMessages();
+        }
+    });
+
+    // Page just loaded (fresh visit or a refresh) with a conversation already open server-side
+    // (rendered into the hidden input from the "?conversationId=" query string) -- reload its
+    // messages instead of showing the empty "new chat" state.
+    if (conversationIdField.value) {
+        loadConversation(conversationIdField.value);
+    }
 
     function send() {
         var message = input.value.trim();
@@ -270,6 +301,7 @@
             .then(function (response) {
                 typingBubble.parentElement.remove();
                 conversationIdField.value = response.conversationId;
+                setUrlConversationId(response.conversationId);
                 appendAssistantAnswer(response);
             })
             .catch(function (err) {

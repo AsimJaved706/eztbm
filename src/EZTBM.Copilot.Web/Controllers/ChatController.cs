@@ -34,11 +34,18 @@ public class ChatController : Controller
         _ai = ai;
     }
 
-    public async Task<IActionResult> Index(CancellationToken ct)
+    /// <summary>
+    /// conversationId is optional and only ever comes from our own "?conversationId=" URL
+    /// (pushed into the address bar client-side when a conversation is opened/created) -- its
+    /// only purpose is surviving a browser refresh, matching how ChatGPT et al. keep the open
+    /// conversation in the URL. GetMessages re-validates ownership regardless of this value.
+    /// </summary>
+    public async Task<IActionResult> Index(Guid? conversationId, CancellationToken ct)
     {
         var info = HttpContext.Session.GetUserInfo();
         var conversations = await _ai.GetConversationsAsync(info.UserId, ct);
         ViewBag.UserInfo = info;
+        ViewBag.OpenConversationId = conversationId;
         return View(conversations);
     }
 

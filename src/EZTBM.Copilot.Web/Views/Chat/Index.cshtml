@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Chat";
     ViewData["MainClass"] = "app-main--full";
+    Guid? openConversationId = ViewBag.OpenConversationId;
 }
 
 <div class="chat-shell">
@@ -25,7 +26,7 @@
                 foreach (var c in Model)
                 {
                     <li>
-                        <a href="#" class="conversation-link" data-id="@c.ConversationId">
+                        <a href="#" class="conversation-link@(openConversationId == c.ConversationId ? " is-active" : "")" data-id="@c.ConversationId">
                             @(string.IsNullOrWhiteSpace(c.Title) ? c.ConversationId.ToString().Substring(0, 8) : c.Title)
                         </a>
                     </li>
@@ -56,7 +57,7 @@
     </section>
 </div>
 
-<input type="hidden" id="conversationId" value="" />
+<input type="hidden" id="conversationId" value="@openConversationId" />
 
 @section Scripts {
     <script src="~/js/chat.js" asp-append-version="true"></script>
