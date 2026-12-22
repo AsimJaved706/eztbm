@@ -47,7 +47,7 @@ public class ResolveEntityTool : ITool
     }
 
     public string Name => "resolve_entity";
-    public string Description => "Finds matching cost centers, vendors, accounts or services by name, within the user's company.";
+    public string Description => "Finds matching cost centers, vendors, accounts, services or business units by name, within the user's company. If the name's type isn't stated by the user, call this once per relevant type (at least cost_center, service, business_unit) before answering -- a match on the first type you try does not mean it's the only match.";
     public JObject JsonSchema => JsonArgs.ParseSchema(@"        {
           ""type"": ""object"",
           ""properties"": {
