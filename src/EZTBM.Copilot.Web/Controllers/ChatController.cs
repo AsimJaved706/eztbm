@@ -27,6 +27,12 @@ namespace EZTBM.Copilot.Web.Controllers
 [TypeFilter(typeof(SessionAuthFilter))]
 public class ChatController : Controller
 {
+    // Must match AiService's OrchestrationOptions.MaxMessageLength -- checked here too so an
+    // over-length message gets a clean 400 with a real message from THIS app, instead of
+    // AiService's own 400 reaching AiServiceClient.ChatAsync's EnsureSuccessStatusCode() and
+    // surfacing as an unhandled exception / generic error page.
+    private const int MaxMessageLength = 4000;
+
     private readonly AiServiceClient _ai;
 
     public ChatController(AiServiceClient ai)
@@ -65,6 +71,9 @@ public class ChatController : Controller
         var info = HttpContext.Session.GetUserInfo();
         if (string.IsNullOrWhiteSpace(dto.Message))
             return BadRequest("message is required.");
+
+        if (dto.Message.Length > MaxMessageLength)
+            return BadRequest($"message exceeds the maximum length of {MaxMessageLength} characters.");
 
         var response = await _ai.ChatAsync(info.UserId, dto.ConversationId, dto.Message, ct);
         return Json(response);

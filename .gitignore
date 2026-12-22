@@ -9,9 +9,10 @@ TestResults/
 *.suo
 
 # Secrets
-.env
 appsettings.*.local.json
 secrets.json
 
 # PoC data (not for the public repo)
 db/seed/*.xlsx
+config.bat
+node_modules
